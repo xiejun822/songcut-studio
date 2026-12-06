@@ -10,6 +10,8 @@ from renderer import THEME_PALETTES, fit_text, font, format_time, parse_time, sc
 import hydrogen_theme
 import center_record
 
+FLOW_THEMES = ("flow-player", "spectrum-player", "minimal-caption")
+
 
 ASS_HEADER = """[Script Info]
 ScriptType: v4.00+
@@ -95,7 +97,7 @@ def _add_progress(events: list[str], duration_cs: int, duration: float, theme: s
                   f"\\blur{blur}\\fscx0\\t(0,{round(duration*1000)},\\fscx100)\\p1")
             _event(events,0,duration_cs,"{"+tags+"}"+f"m 0 0 l 1920 0 1920 {height} 0 {height}"+"{\\p0}",3)
         return
-    if theme == "flow-player":
+    if theme in FLOW_THEMES:
         bars = [(96, 820, 558, 3), (96, 950, 558, 4)]
     elif theme == "vinyl-player":
         bars = [(110, 946, 1700, 3)]
@@ -108,7 +110,7 @@ def _add_progress(events: list[str], duration_cs: int, duration: float, theme: s
                 f"\\fscx0\\t(0,{round(duration * 1000)},\\fscx100)\\p1")
         shape = f"m 0 0 l {width} 0 {width} {height} 0 {height}"
         _event(events, 0, duration_cs, "{" + tags + "}" + shape + "{\\p0}", 3)
-    if theme == "flow-player":
+    if theme in FLOW_THEMES:
         tags = (f"\\an7\\move(88,944,646,944,0,{round(duration * 1000)})"
                 f"\\c{_ass_color(colors['progress'])}\\p1")
         circle = "m 8 0 b 12 0 16 4 16 8 b 16 12 12 16 8 16 b 4 16 0 12 0 8 b 0 4 4 0 8 0"
@@ -116,7 +118,7 @@ def _add_progress(events: list[str], duration_cs: int, duration: float, theme: s
     for second in range(math.ceil(duration)):
         start_cs = second * 100
         end_cs = min(duration_cs, (second + 1) * 100)
-        if theme == "flow-player":
+        if theme in FLOW_THEMES:
             _label(events, start_cs, end_cs, format_time(second), 96, 780, 18, colors["muted"],
                    font_name="Consolas", layer=3)
             _label(events, start_cs, end_cs, "−" + format_time(duration - second),
@@ -289,7 +291,7 @@ def write_ass(project: dict, duration: float, path: Path, *, only: str | None = 
     if not lyrics:
         if theme == "center-record":
             pass
-        elif theme == "flow-player":
+        elif theme in FLOW_THEMES:
             _label(events, 0, duration_cs, "导入歌词后，会在这里逐句浮现", 810, 480, 34, colors["empty"])
         elif theme == "vinyl-player":
             _label(events, 0, duration_cs, "导入歌词后，会在这里逐句浮现", 1058, 527, 30, "#151c24" if contrast and contrast[0] >= .5 else colors["empty"])
@@ -299,7 +301,7 @@ def write_ass(project: dict, duration: float, path: Path, *, only: str | None = 
             _label(events, 0, duration_cs, "歌词会按照时间出现在这里", 842, 250, 30, colors["empty"])
     else:
         boundaries = {0, duration_cs}
-        if theme in ("flow-player", "vinyl-player") and contrast:
+        if theme in (*FLOW_THEMES, "vinyl-player") and contrast:
             boundaries.update(range(20, duration_cs, 20))
         for index, value in enumerate(times):
             timestamp = math.ceil(value * 100 - 1e-9) if theme == "center-record" else round(value * 100)
@@ -320,7 +322,7 @@ def write_ass(project: dict, duration: float, path: Path, *, only: str | None = 
                     _label(events,start_cs,end_cs,main,960,round(854+row["offset"],2),41,"#ece3e5",row["alpha"],alignment=8)
                     sub=fit_text(line.get("translation",""),font("sans",20),1400)
                     _label(events,start_cs,end_cs,sub,960,round(904+row["offset"],2),26,"#b8a9ae",row["alpha"],alignment=8)
-            elif theme == "flow-player":
+            elif theme in FLOW_THEMES:
                 lyric_colors = colors
                 if contrast:
                     amount = contrast[min(len(contrast)-1, start_cs // 20)]
@@ -363,7 +365,7 @@ def direct_video_command(job: dict, ffmpeg: str) -> list[str]:
     height = max(643, round(placement["dh"]))
     crop_x = min(width - 643, max(0, round(-placement["dx"])))
     crop_y = min(height - 643, max(0, round(-placement["dy"])))
-    if job.get("project", {}).get("theme") == "flow-player":
+    if job.get("project", {}).get("theme") in FLOW_THEMES:
         graph = (
             "[0:v]format=rgba[art];"
             f"[1:v]tpad=stop_mode=clone:stop_duration={job['duration']:.6f},fps=60,split=2[ambient_src][sharp_src];"

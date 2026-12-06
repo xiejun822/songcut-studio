@@ -13,10 +13,11 @@ import hydrogen_theme
 from pendant_export import active_pendants, add_inputs, apply_layer, add_audio_mix, detect_video_codec
 
 WIDTH, HEIGHT = 1920, 1080
+FLOW_THEMES = ('flow-player', 'spectrum-player', 'minimal-caption')
 
 def _rail(theme, project):
     image=Image.new('RGBA',(WIDTH,HEIGHT)); draw=ImageDraw.Draw(image)
-    if theme=='flow-player':
+    if theme in FLOW_THEMES:
         draw.rectangle((96,820,654,823),fill=(255,255,255,95))
         draw.rectangle((96,950,654,954),fill=(255,255,255,120))
     elif theme=='vinyl-player':
@@ -34,7 +35,7 @@ def build_fast_assets(job, contrast=None):
     write_ass(project,job['duration'],path/'layout-progress.ass',only='progress')
     dynamic_cover = bool(layout['cover']['visible'] and (job['use_video'] or theme in ('vinyl-player','center-record')))
     if dynamic_cover:
-        if theme=='flow-player': box=(94,126,560); radius=12
+        if theme in FLOW_THEMES: box=(94,126,560); radius=12
         elif theme=='hydrogen-player': box=(78,130,420); radius=0
         elif theme=='center-record': box=(800,250,320); radius=-1
         else: box=(400,360,300); radius=-1
@@ -115,14 +116,14 @@ def build_fast_command(job,ffmpeg,fps,assets):
     codecs={p['id']:detect_video_codec(ffmpeg,sources[p['id']]) for p in pendants if p.get('mime')=='video/webm' and p['id'] in sources}
     pendant_inputs,index=add_inputs(cmd,pendants,sources,index,fps,codecs,duration)
     graph=[]
-    if theme in ('flow-player','vinyl-player') and job.get('background'):
+    if theme in (*FLOW_THEMES,'vinyl-player') and job.get('background'):
         bg=inputs['background_video']
         from auto_lyrics import background_blur
         radius=background_blur(project)
         blur_filter=f',gblur=sigma={radius:g}' if radius else ''
         graph.append(f'[{bg}:v]fps={fps},scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1{blur_filter},format=rgba[base0]')
         if assets['dynamic_cover'] and job['use_video']:graph.append('[1:v]null[cover_src]')
-    elif theme=='flow-player' and job['use_video']:
+    elif theme in FLOW_THEMES and job['use_video']:
         if assets['dynamic_cover']:graph.append('[1:v]split=2[ambient_src][cover_src]')
         else:graph.append('[1:v]null[ambient_src]')
         graph.append(f'[ambient_src]tpad=stop_mode=clone:stop_duration={duration:.6f},fps={fps},scale=480:270:force_original_aspect_ratio=increase:flags=bilinear,crop=480:270,boxblur=6:2,scale=1920:1080:flags=bilinear,eq=saturation=0.75[ambient]')
@@ -190,7 +191,7 @@ def render_fast_job(job, ffmpeg, fps, attach_process, clean_job_files):
     try:
         if job['state']=='cancelled':return
         contrast = None
-        if job.get('background') and job['project'].get('theme') in ('flow-player', 'vinyl-player'):
+        if job.get('background') and job['project'].get('theme') in (*FLOW_THEMES, 'vinyl-player'):
             from auto_lyrics import sample_background_groups
             from layout_render import normalize_layout
             layout=normalize_layout(job['project'])

@@ -121,7 +121,7 @@ def compose_command(job: dict, ffmpeg: str) -> list[str]:
         height = max(643, round(placement["dh"]))
         crop_x = min(width - 643, max(0, round(-placement["dx"])))
         crop_y = min(height - 643, max(0, round(-placement["dy"])))
-        if job.get("project", {}).get("theme") == "flow-player":
+        if job.get("project", {}).get("theme") in ("flow-player", "spectrum-player", "minimal-caption"):
             filters = (
                 "[0:v]fps=30,format=rgba[art];"
                 "[1:v]split=2[ambient_src][sharp_src];"

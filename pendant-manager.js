@@ -5,6 +5,8 @@
   const labels = {cover:'封面 / 唱片', arm:'唱臂', header:'顶部文字', info:'歌曲信息', lyrics:'歌词', progress:'进度', controls:'播放装饰', volume:'音量装饰', footer:'页脚'};
   const groups = {
     'flow-player':['cover','info','lyrics','progress','controls','footer'],
+    'spectrum-player':['cover','info','lyrics','progress','controls','footer'],
+    'minimal-caption':['cover','info','lyrics','progress','controls','footer'],
     'vinyl-player':['cover','arm','info','lyrics','progress','controls','footer'],
     'hydrogen-player':['cover','header','info','progress','controls','volume','lyrics','footer'],
     'center-record':['cover','arm','info','lyrics','progress']

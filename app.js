@@ -61,6 +61,20 @@
     coverStart: "#14283b", coverMiddle: "#293d4c", coverEnd: "#594636",
     coverBorder: "rgba(239,241,243,.3)", coverText: "#eff1f3" };
   THEMES["center-record"] = { ...THEMES["vinyl-player"] };
+  THEMES["spectrum-player"] = { ...THEMES["flow-player"],
+    canvas: "#101329", grid: "rgba(151,143,255,.12)", panel: "rgba(16,19,41,.48)", panelLine: "rgba(158,150,255,.35)",
+    heading: "#f6f3ff", album: "#c9c7f5", title: "#ffffff", artist: "#c5c6ee", tags: "#aaa9dd", transport: "#8df5e7",
+    progressBase: "rgba(142,245,231,.32)", progress: "#8df5e7", eyebrow: "#b9b2ff", secondary: "#f2efff", muted: "#b8b9dd", line: "rgba(163,158,255,.4)",
+    empty: "#b7b6df", activeBackground: "rgba(141,245,231,.16)", activeAccent: "#8df5e7", activeTime: "#8df5e7", idleTime: "#a9abd1",
+    activeText: "#ffffff", idleText: "#c2c4e7", activeTranslation: "#d7f7f1", idleTranslation: "#9fa2c3", lyricLine: "rgba(163,158,255,.2)",
+    coverStart: "#25265c", coverMiddle: "#6845a4", coverEnd: "#48c8bd", coverRing: "rgba(141,245,231,.65)", coverText: "#f0ffff", coverBorder: "rgba(141,245,231,.75)" };
+  THEMES["minimal-caption"] = { ...THEMES["flow-player"],
+    canvas: "#151922", grid: "rgba(255,255,255,.035)", panel: "rgba(21,25,34,.82)", panelLine: "rgba(255,196,112,.34)",
+    heading: "#fff8ed", album: "#e7cda9", title: "#fff8ed", artist: "#d0c4b5", tags: "#b9a998", transport: "#ffc470",
+    progressBase: "rgba(255,196,112,.3)", progress: "#ffc470", eyebrow: "#ffc470", secondary: "#fff1dc", muted: "#bfb4a8", line: "rgba(255,196,112,.36)",
+    empty: "#c7b8a9", activeBackground: "rgba(255,196,112,.14)", activeAccent: "#ffc470", activeTime: "#ffc470", idleTime: "#b4aa9f",
+    activeText: "#fff8ed", idleText: "#c9c0b5", activeTranslation: "#f4dfbf", idleTranslation: "#a9a095", lyricLine: "rgba(255,196,112,.17)",
+    coverStart: "#392d2a", coverMiddle: "#845642", coverEnd: "#d6a366", coverRing: "rgba(255,214,157,.55)", coverText: "#fff5e6", coverBorder: "rgba(255,196,112,.7)" };
   const ids = [
     "project-import", "project-save", "export-png", "export-mode", "export-video", "shutdown-studio", "theme-select", "center-record-controls", "center-record-speed", "center-record-speed-value", "media-input",
     "hydrogen-background-controls", "hydrogen-appearance", "hydrogen-brightness", "hydrogen-brightness-value",
@@ -123,7 +137,7 @@
     if (Number.isFinite(vinylBlur)) base.vinylBackgroundBlur = Math.max(0, Math.min(30, vinylBlur));
     if (value.visualSource === "cover") base.visualSource = "cover";
     if (value.lyricDisplay === "scroll") base.lyricDisplay = "scroll";
-    if (["paper", "rainy-night", "flow-player", "vinyl-player", "hydrogen-player", "center-record"].includes(value.theme)) base.theme = value.theme;
+    if (["paper", "rainy-night", "flow-player", "spectrum-player", "minimal-caption", "vinyl-player", "hydrogen-player", "center-record"].includes(value.theme)) base.theme = value.theme;
     Object.assign(base, hydrogenTheme.normalizeSettings(value));
     if (value.vinylBackgroundMode === "custom-image") base.vinylBackgroundMode = "custom-image";
     base.vinylBackgroundColors = vinylTheme.normalizeGradientColors(value.vinylBackgroundColors);
@@ -269,8 +283,8 @@
 
   function updateThemeControls() {
     const rainy = project.theme === "rainy-night";
-    const player = project.theme === "flow-player";
-    document.getElementById("flow-background-controls").classList.toggle("hidden", !player);
+    const player = ["flow-player", "spectrum-player", "minimal-caption"].includes(project.theme);
+    document.getElementById("flow-background-controls").classList.toggle("hidden", project.theme !== "flow-player");
     document.getElementById("flow-bg-blur").value = String(project.flowBackgroundBlur);
     document.getElementById("flow-bg-blur-value").textContent = String(project.flowBackgroundBlur);
     const vinyl = ["vinyl-player", "center-record"].includes(project.theme);
@@ -1309,6 +1323,21 @@
   }
 
   function drawPlayerBackdrop() {
+    if (!flowBackgroundFile && project.theme === "spectrum-player") {
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      gradient.addColorStop(0, "#111638"); gradient.addColorStop(.52, "#171735"); gradient.addColorStop(1, "#081b2b");
+      ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const glow = ctx.createRadialGradient(1480, 170, 10, 1480, 170, 780);
+      glow.addColorStop(0, "rgba(118,91,255,.24)"); glow.addColorStop(1, "rgba(118,91,255,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    if (!flowBackgroundFile && project.theme === "minimal-caption") {
+      ctx.fillStyle = "#121722"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "rgba(255,196,112,.12)"; ctx.lineWidth = 1;
+      for (let x = 48; x < canvas.width; x += 96) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      return;
+    }
     let background = null;
     if (flowBackgroundFile && flowBackgroundVideo.readyState >= 2 && !flowBackgroundVideo.seeking && flowBackgroundVideo.videoWidth) {
       background = flowBackgroundVideo;
@@ -1379,7 +1408,7 @@
     if (!flowBackgroundFile) { state.source=null; state.colors=null; return null; }
     if (flowBackgroundVideo.readyState < 2 || flowBackgroundVideo.seeking) return state.source === flowBackgroundFile ? (state.colors || null) : null;
     const now=performance.now(), fresh=state.source!==flowBackgroundFile;
-    const geometry=JSON.stringify(project.layouts?.["flow-player"]?.[group] || {});
+    const geometry=JSON.stringify(project.layouts?.[project.theme]?.[group] || {});
     const moved=state.geometry!==geometry;
     if (fresh || moved || !contrastSampleAt || now-state.sampleAt>=200) {
       try {
@@ -1388,7 +1417,7 @@
         contrastCtx.clearRect(0,0,320,180); contrastCtx.save();
         if (project.flowBackgroundBlur>0) contrastCtx.filter=`blur(${project.flowBackgroundBlur/6}px)`;
         contrastCtx.drawImage(flowBackgroundVideo,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,320,180); contrastCtx.restore();
-        const region=flowRegions[group], t=project.layouts?.["flow-player"]?.[group] || {x:0,y:0,scale:1};
+        const region=flowRegions[group], t=project.layouts?.[project.theme]?.[group] || {x:0,y:0,scale:1};
         const scale=Number(t.scale)||1, sample=region.sample || [region.x,region.y,region.width,region.height];
         const x=region.x+(Number(t.x)||0)+(sample[0]-region.x)*scale, y=region.y+(Number(t.y)||0)+(sample[1]-region.y)*scale;
         const l=Math.max(0,Math.min(319,Math.floor(x/6))), top=Math.max(0,Math.min(179,Math.floor(y/6)));
@@ -1459,6 +1488,22 @@
     const palette = themeColors();
     const total = mediaEl && Number.isFinite(mediaEl.duration) ? mediaEl.duration : project.duration;
     drawPlayerBackdrop();
+    if (project.theme === "spectrum-player") {
+      ctx.strokeStyle = "rgba(150,145,255,.12)"; ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      for (let i = 0; i < 28; i++) {
+        const wave = .35 + .65 * Math.abs(Math.sin(currentTime * 2.2 + i * .73));
+        const height = 18 + wave * 82;
+        ctx.fillStyle = i % 2 ? "rgba(141,245,231,.42)" : "rgba(133,111,255,.48)";
+        ctx.fillRect(744 + i * 39, 910 - height, 18, height);
+      }
+    } else if (project.theme === "minimal-caption") {
+      ctx.strokeStyle = "rgba(255,196,112,.36)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(W - 64, 64); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(64, H - 64); ctx.lineTo(W - 64, H - 64); ctx.stroke();
+      ctx.fillStyle = "rgba(255,196,112,.08)"; ctx.fillRect(735, 92, W - 795, H - 184);
+    }
     const contrast = flowGroupContrast("lyrics");
     const infoContrast = flowGroupContrast("info"), progressContrast = flowGroupContrast("progress"), controlContrast = flowGroupContrast("controls"), footerContrast = flowGroupContrast("footer");
     ctx.fillStyle = "rgba(255,255,255,.025)";
@@ -1753,7 +1798,7 @@
       });
       pendantUi?.drawLayer('top'); return;
     }
-    if (project.theme === "flow-player") {
+    if (["flow-player", "spectrum-player", "minimal-caption"].includes(project.theme)) {
       drawPlayerCanvas();
       pendantUi?.drawLayer('top'); return;
     }
@@ -2058,7 +2103,7 @@
         y: (event.clientY - rect.top) * canvas.height / rect.height
       });
     };
-    const activeFrame = () => project.theme === "flow-player"
+    const activeFrame = () => ["flow-player", "spectrum-player", "minimal-caption"].includes(project.theme)
       ? { x: 94, y: 126, size: 560 }
       : project.theme === "center-record" ? centerRecord.LABEL
       : project.theme === "vinyl-player" ? vinylTheme.LABEL

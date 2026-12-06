@@ -11,6 +11,22 @@
       "controls": {"label":"播放装饰","x":90,"y":826,"width":470,"height":68},
       "footer": {"label":"页脚文字","x":90,"y":1006,"width":535,"height":35}
     },
+    "spectrum-player": {
+      "cover": {"label":"封面与边框","x":94,"y":126,"width":560,"height":560},
+      "info": {"label":"歌曲信息","x":90,"y":700,"width":580,"height":80},
+      "lyrics": {"label":"歌词与翻译","x":735,"y":0,"width":1185,"height":1080},
+      "progress": {"label":"进度与时间","x":86,"y":786,"width":580,"height":180},
+      "controls": {"label":"播放装饰","x":90,"y":826,"width":470,"height":68},
+      "footer": {"label":"页脚文字","x":90,"y":1006,"width":535,"height":35}
+    },
+    "minimal-caption": {
+      "cover": {"label":"封面与边框","x":94,"y":126,"width":560,"height":560},
+      "info": {"label":"歌曲信息","x":90,"y":700,"width":580,"height":80},
+      "lyrics": {"label":"歌词与翻译","x":735,"y":0,"width":1185,"height":1080},
+      "progress": {"label":"进度与时间","x":86,"y":786,"width":580,"height":180},
+      "controls": {"label":"播放装饰","x":90,"y":826,"width":470,"height":68},
+      "footer": {"label":"页脚文字","x":90,"y":1006,"width":535,"height":35}
+    },
     "vinyl-player": {
       "cover": {"label":"唱片","x":270,"y":156,"width":570,"height":640},
       "arm": {"label":"唱臂","x":420,"y":155,"width":365,"height":205},

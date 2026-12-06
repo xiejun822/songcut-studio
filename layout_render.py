@@ -86,7 +86,7 @@ class LayoutRenderer(FrameRenderer):
         self.artwork=cover_image(project.get('coverData',''),project.get('coverTransform')) or placeholder_art(self.theme)
         self._hydrogen_rows=hydrogen_theme.prepare_lyrics(self.lyrics,parse_time,font)
         self.background=self._make_background()
-        prefix={'flow-player':'flow','vinyl-player':'vinyl','hydrogen-player':'hydrogen','center-record':'center'}[self.theme]
+        prefix={'flow-player':'flow','spectrum-player':'flow','minimal-caption':'flow','vinyl-player':'vinyl','hydrogen-player':'hydrogen','center-record':'center'}[self.theme]
         self.painters={key:getattr(self,'_paint_'+prefix+'_'+key) for key in self.layout}
         self.static={}
         for key in self.layout:
@@ -144,7 +144,7 @@ class LayoutRenderer(FrameRenderer):
         image=self.background.copy()
         if video_frame is not None:
             self.artwork=transformed_art(video_frame,self.project.get('videoTransform'))
-            if self.theme=='flow-player':
+            if self.theme in ('flow-player','spectrum-player','minimal-caption'):
                 ambient=ImageOps.fit(video_frame.convert('RGBA'),(480,270),Image.Resampling.BILINEAR)
                 ambient=ImageEnhance.Color(ambient.filter(ImageFilter.GaussianBlur(12))).enhance(.75)
                 image=ambient.resize((WIDTH,HEIGHT),Image.Resampling.BILINEAR)
@@ -190,8 +190,13 @@ class LayoutRenderer(FrameRenderer):
         return image
 
     def _flow_background(self, seconds=0):
-        stops = [ImageColor.getrgb(value) for value in
-                 hydrogen_theme.normalize_settings(self.project)["hydrogenBackgroundColors"]]
+        if self.theme == 'spectrum-player':
+            stops = [(17, 22, 56), (23, 23, 53), (8, 27, 43)]
+        elif self.theme == 'minimal-caption':
+            stops = [(18, 23, 34), (21, 27, 39), (13, 17, 25)]
+        else:
+            stops = [ImageColor.getrgb(value) for value in
+                     hydrogen_theme.normalize_settings(self.project)["hydrogenBackgroundColors"]]
         wash = Image.new("RGBA",(480,270))
         pixels = wash.load()
         for y in range(270):

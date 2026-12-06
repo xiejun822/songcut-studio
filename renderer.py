@@ -20,6 +20,7 @@ FONT_FILES = {
     "serif": "NotoSerifSC-VF.ttf", "english": "georgiab.ttf",
     "time": "consolab.ttf",
 }
+
 THEME_PALETTES = {
     "center-record": hydrogen_theme.PALETTE,
     "hydrogen-player": hydrogen_theme.PALETTE,
@@ -61,6 +62,29 @@ THEME_PALETTES = {
         "lyric_line": "#746675", "cover_start": (85, 58, 80), "cover_middle": (152, 103, 125), "cover_end": (208, 161, 155),
         "cover_ring": (255, 245, 238, 128), "cover_text": "#fff6f0", "cover_border": "#e8d4d8"
     }
+}
+
+THEME_PALETTES["spectrum-player"] = {
+    **THEME_PALETTES["flow-player"],
+    "background": "#111638", "grid": "#2c3266", "panel": (16, 19, 41, 122), "panel_line": "#5960a3",
+    "heading": "#f6f3ff", "album": "#c9c7f5", "title": "#ffffff", "artist": "#c5c6ee", "tags": "#aaa9dd",
+    "transport": "#8df5e7", "progress_base": "#436d7d", "progress": "#8df5e7", "eyebrow": "#b9b2ff",
+    "secondary": "#f2efff", "muted": "#b8b9dd", "line": "#5c63a7", "empty": "#b7b6df",
+    "active_background": (141, 245, 231, 40), "active_accent": "#8df5e7", "active_time": "#8df5e7", "idle_time": "#a9abd1",
+    "active_text": "#ffffff", "idle_text": "#c2c4e7", "active_translation": "#d7f7f1", "idle_translation": "#9fa2c3",
+    "lyric_line": "#3f467d", "cover_start": (37, 38, 92), "cover_middle": (104, 69, 164), "cover_end": (72, 200, 189),
+    "cover_ring": (141, 245, 231, 165), "cover_text": "#f0ffff", "cover_border": "#8df5e7",
+}
+THEME_PALETTES["minimal-caption"] = {
+    **THEME_PALETTES["flow-player"],
+    "background": "#121722", "grid": "#28303d", "panel": (18, 23, 34, 214), "panel_line": "#6d5a44",
+    "heading": "#fff8ed", "album": "#e7cda9", "title": "#fff8ed", "artist": "#d0c4b5", "tags": "#b9a998",
+    "transport": "#ffc470", "progress_base": "#765d42", "progress": "#ffc470", "eyebrow": "#ffc470",
+    "secondary": "#fff1dc", "muted": "#bfb4a8", "line": "#6b5841", "empty": "#c7b8a9",
+    "active_background": (255, 196, 112, 36), "active_accent": "#ffc470", "active_time": "#ffc470", "idle_time": "#b4aa9f",
+    "active_text": "#fff8ed", "idle_text": "#c9c0b5", "active_translation": "#f4dfbf", "idle_translation": "#a9a095",
+    "lyric_line": "#4d4033", "cover_start": (57, 45, 42), "cover_middle": (132, 86, 66), "cover_end": (214, 163, 102),
+    "cover_ring": (255, 214, 157, 140), "cover_text": "#fff5e6", "cover_border": "#ffc470",
 }
 
 
@@ -215,7 +239,7 @@ class FrameRenderer:
             return hydrogen_theme.make_base(self.project, self.duration, self.use_video, artwork, font)
         if self.project.get("theme") == "vinyl-player":
             return self._make_vinyl_base()
-        if self.project.get("theme") == "flow-player":
+        if self.project.get("theme") in ("flow-player", "spectrum-player", "minimal-caption"):
             return self._make_player_base()
         image = Image.new("RGBA", (WIDTH, HEIGHT), self.colors["background"])
         draw = ImageDraw.Draw(image)
@@ -338,8 +362,13 @@ class FrameRenderer:
         return image
 
     def _make_player_base(self) -> Image.Image:
-        stops = [ImageColor.getrgb(value) for value in
-                 hydrogen_theme.normalize_settings(self.project)["hydrogenBackgroundColors"]]
+        if self.project.get("theme") == "spectrum-player":
+            stops = [(17, 22, 56), (23, 23, 53), (8, 27, 43)]
+        elif self.project.get("theme") == "minimal-caption":
+            stops = [(18, 23, 34), (21, 27, 39), (13, 17, 25)]
+        else:
+            stops = [ImageColor.getrgb(value) for value in
+                     hydrogen_theme.normalize_settings(self.project)["hydrogenBackgroundColors"]]
         wash = Image.new("RGBA",(480,270))
         pixels = wash.load()
         for y in range(270):
@@ -364,6 +393,15 @@ class FrameRenderer:
 
         artwork = cover_image(self.project.get("coverData", ""), self.project.get("coverTransform")) or placeholder_art("flow-player")
         draw = ImageDraw.Draw(image)
+        if self.project.get("theme") == "spectrum-player":
+            for x in range(0, WIDTH + 1, 48):
+                draw.line((x, 0, x, HEIGHT), fill=(159, 151, 255, 30), width=1)
+            for y in range(0, HEIGHT + 1, 48):
+                draw.line((0, y, WIDTH, y), fill=(159, 151, 255, 30), width=1)
+        elif self.project.get("theme") == "minimal-caption":
+            draw.line((64, 64, WIDTH - 64, 64), fill=(255, 196, 112, 92), width=2)
+            draw.line((64, HEIGHT - 64, WIDTH - 64, HEIGHT - 64), fill=(255, 196, 112, 92), width=2)
+            draw.rectangle((735, 92, WIDTH - 60, HEIGHT - 92), fill=(18, 23, 34, 150), outline=(255, 196, 112, 35), width=1)
         if self.use_video:
             image.paste((0, 0, 0, 0), (94, 126, 654, 686))
         else:
@@ -414,7 +452,13 @@ class FrameRenderer:
             label(draw, (1810, 922), format_time(self.duration), font("time", 20), self.colors["muted"], anchor="rs")
             self._draw_vinyl_lyrics(image, seconds)
             return image
-        if self.project.get("theme") == "flow-player":
+        if self.project.get("theme") in ("flow-player", "spectrum-player", "minimal-caption"):
+            if self.project.get("theme") == "spectrum-player":
+                for index in range(28):
+                    wave = .35 + .65 * abs(math.sin(seconds * 2.2 + index * .73))
+                    height = round(18 + wave * 82)
+                    color = (141, 245, 231, 110) if index % 2 else (133, 111, 255, 122)
+                    draw.rectangle((744 + index * 39, 910 - height, 762 + index * 39, 910), fill=color)
             progress = max(0, min(1, seconds / max(self.duration, 1)))
             draw.rectangle((96, 820, 96 + round(558 * progress), 823), fill=(255, 255, 255, 245))
             label(draw, (96, 810), format_time(seconds), font("time", 18), self.colors["muted"])
