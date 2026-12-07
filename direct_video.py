@@ -269,6 +269,10 @@ def _add_hydrogen_lyrics(events, start_cs, end_cs, prepared, seconds, scrolling,
 
 def write_ass(project: dict, duration: float, path: Path, *, only: str | None = None, contrast: list[float] | None = None) -> Path:
     """Write theme-matched timed lyrics and playback indicators as one ASS file."""
+    import player_styles
+    if player_styles.supports(project.get('theme')):
+        from player_styles_export import write_ass as write_player_ass
+        return write_player_ass(project, duration, path, only=only)
     path = Path(path)
     duration_cs = max(1, round(duration * 100))
     theme = project.get("theme") if project.get("theme") in THEME_PALETTES else "paper"

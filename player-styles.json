@@ -1,0 +1,37 @@
+{
+  "cinema-player": {
+    "name": "大画面字幕", "background": ["#10141c", "#202936", "#080b12"], "accent": "#efcf99", "ink": "#fff9ee", "muted": "#d7cfc2",
+    "cover": {"x":0,"y":0,"width":1920,"height":1080,"radius":0},
+    "info": {"x":90,"y":82,"width":1300,"size":38,"align":"left"},
+    "lyrics": {"x":180,"y":788,"width":1560,"height":196,"size":54,"lineHeight":108,"rows":1,"align":"center"},
+    "progress": {"x":90,"y":1024,"width":1740}, "motion": null
+  },
+  "glass-player": {
+    "name": "磨砂双栏", "background": ["#122c34", "#233f45", "#111f2f"], "accent": "#a8dfd0", "ink": "#f6faf5", "muted": "#aec6c5",
+    "cover": {"x":100,"y":176,"width":680,"height":680,"radius":28},
+    "info": {"x":100,"y":894,"width":680,"size":38,"align":"left"},
+    "lyrics": {"x":910,"y":210,"width":850,"height":650,"size":46,"lineHeight":126,"rows":5,"align":"left"},
+    "progress": {"x":910,"y":944,"width":850}, "motion": null
+  },
+  "floating-player": {
+    "name": "悬浮卡片", "background": ["#26283e", "#443949", "#171c2b"], "accent": "#e4c1b8", "ink": "#fff7f1", "muted": "#c9b9c6",
+    "cover": {"x":408,"y":100,"width":1104,"height":621,"radius":28},
+    "info": {"x":408,"y":30,"width":1104,"size":26,"align":"center"},
+    "lyrics": {"x":240,"y":770,"width":1440,"height":180,"size":46,"lineHeight":100,"rows":1,"align":"center"},
+    "progress": {"x":408,"y":1004,"width":1104}, "motion": null
+  },
+  "cassette-player": {
+    "name": "复古磁带", "background": ["#282820", "#3b392c", "#1b211e"], "accent": "#e6b46c", "ink": "#f8e9ce", "muted": "#c0b69b",
+    "cover": {"x":250,"y":256,"width":520,"height":170,"radius":8},
+    "info": {"x":140,"y":94,"width":820,"size":42,"align":"left"},
+    "lyrics": {"x":1120,"y":270,"width":660,"height":520,"size":40,"lineHeight":142,"rows":3,"align":"left"},
+    "progress": {"x":140,"y":924,"width":820}, "motion": {"x":100,"y":210,"width":900,"height":600}
+  },
+  "waveform-player": {
+    "name": "音频频谱", "background": ["#101e2c", "#172c3b", "#0b1520"], "accent": "#73e5d0", "ink": "#f0fcf8", "muted": "#a0bec6",
+    "cover": {"x":165,"y":200,"width":400,"height":400,"radius":200},
+    "info": {"x":105,"y":754,"width":520,"size":36,"align":"center"},
+    "lyrics": {"x":870,"y":230,"width":910,"height":620,"size":48,"lineHeight":132,"rows":5,"align":"left"},
+    "progress": {"x":870,"y":952,"width":910}, "motion": {"x":70,"y":104,"width":590,"height":590}
+  }
+}

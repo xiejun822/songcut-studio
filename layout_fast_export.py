@@ -10,6 +10,7 @@ from layout_render import LayoutRenderer, SCHEMA, transform_layer
 from direct_video import write_ass
 from renderer import vinyl_seconds_per_turn
 import hydrogen_theme
+import player_styles
 from pendant_export import active_pendants, add_inputs, apply_layer, add_audio_mix, detect_video_codec
 
 WIDTH, HEIGHT = 1920, 1080
@@ -33,16 +34,25 @@ def build_fast_assets(job, contrast=None):
     renderer.background.save(path/'layout-background.png')
     write_ass(project,job['duration'],path/'layout-lyrics.ass',only='lyrics',contrast=contrast)
     write_ass(project,job['duration'],path/'layout-progress.ass',only='progress')
+    player_style = player_styles.supports(theme)
+    if theme=='cinema-player':
+        from player_styles_export import write_cinema_info
+        write_cinema_info(project,job['duration'],path/'layout-info.ass')
     dynamic_cover = bool(layout['cover']['visible'] and (job['use_video'] or theme in ('vinyl-player','center-record')))
     if dynamic_cover:
-        if theme in FLOW_THEMES: box=(94,126,560); radius=12
+        if player_style:
+            cover = player_styles.CONFIG[theme]['cover']
+            box = (cover['x'], cover['y'], cover['width'], cover['height'])
+            radius = cover['radius']
+        elif theme in FLOW_THEMES: box=(94,126,560); radius=12
         elif theme=='hydrogen-player': box=(78,130,420); radius=0
         elif theme=='center-record': box=(800,250,320); radius=-1
         else: box=(400,360,300); radius=-1
-        size=box[2]; mask=Image.new('L',(size,size)); draw=ImageDraw.Draw(mask)
-        if radius<0: draw.ellipse((0,0,size-1,size-1),fill=255)
-        elif radius: draw.rounded_rectangle((0,0,size-1,size-1),radius=radius,fill=255)
-        else: draw.rectangle((0,0,size-1,size-1),fill=255)
+        size=box[2]; cover_height=box[3] if len(box)==4 else size
+        mask=Image.new('L',(size,cover_height)); draw=ImageDraw.Draw(mask)
+        if radius<0: draw.ellipse((0,0,size-1,cover_height-1),fill=255)
+        elif radius: draw.rounded_rectangle((0,0,size-1,cover_height-1),radius=radius,fill=255)
+        else: draw.rectangle((0,0,size-1,cover_height-1),fill=255)
         mask.save(path/'layout-cover-mask.png')
         if not job['use_video']:
             backing=Image.new('RGBA',(size,size),'#172631')
@@ -51,12 +61,14 @@ def build_fast_assets(job, contrast=None):
     else: box=None
     layers={}
     for key,trans in layout.items():
-        if not trans['visible'] or key=='lyrics': continue
+        if not trans['visible'] or key=='lyrics' or (theme=='cinema-player' and key=='info'): continue
         if key=='progress':
             image=_rail(theme,project)
         else:
             image=renderer.painters[key](0)
-            if key=='cover' and dynamic_cover:
+            if key=='motion' and player_style:
+                image=player_styles.motion_static(project)
+            if key=='cover' and dynamic_cover and not player_style:
                 x,y,size=box
                 mask=Image.open(path/'layout-cover-mask.png').convert('L')
                 image.paste((0,0,0,0),(x,y,x+size,y+size),mask)
@@ -88,9 +100,9 @@ def build_fast_assets(job, contrast=None):
         if not trans['visible']:continue
         if key=='cover' and dynamic_cover:flush()
         if key in adaptive_groups:flush()
-        if key in ('lyrics','progress'):flush()
+        if key in ('lyrics','progress','motion') or (theme=='cinema-player' and key=='info'):flush()
         if key in layers:pending.append(key)
-        if key=='progress' or key in adaptive_groups:flush()
+        if key in ('progress','motion') or key in adaptive_groups:flush()
     flush();layers=batches
     return {'layout':layout,'bounds':bounds,'layers':layers,'cover_box':box,'dynamic_cover':dynamic_cover,'adaptive_groups':list(adaptive_groups)}
 
@@ -153,29 +165,40 @@ def build_fast_command(job,ffmpeg,fps,assets):
         transform=assets['layout'][key];box=assets['bounds'][key];scale=transform['scale']
         width=max(2,round(WIDTH*scale));height=max(2,round(HEIGHT*scale))
         x=round(box['x']+transform['x']-box['x']*scale);y=round(box['y']+transform['y']-box['y']*scale)
-        graph.append(f'color=c=black@0:s=1920x1080:r={fps}:d={duration:.6f},format=rgba,ass=layout-{key}.ass:alpha=1,scale={width}:{height}:flags=bilinear[ass_{key}]')
+        # libass's transparent output has premultiplied color and squared alpha.
+        # Restore straight RGBA before the regular overlay composites this layer.
+        alpha_fix = ",format=gbrap,unpremultiply=inplace=1,format=rgba,lut=a='sqrt(val/255)*255'" if player_styles.supports(theme) else ''
+        graph.append(f'color=c=black@0:s=1920x1080:r={fps}:d={duration:.6f},format=rgba,ass=layout-{key}.ass:alpha=1{alpha_fix},scale={width}:{height}:flags=bilinear[ass_{key}]')
         overlay(adapt('ass_'+key,key),x,y)
     for key,trans in assets['layout'].items():
         current=apply_layer(graph,current,pendants,pendant_inputs,key,fps)
         if not trans['visible']:continue
         if key=='cover' and assets['dynamic_cover']:
-            x,y,size=assets['cover_box'];t=trans;bounds=assets['bounds']['cover']
+            cover_box=assets['cover_box']
+            x,y,size=cover_box[:3];cover_height=cover_box[3] if len(cover_box)==4 else size
+            t=trans;bounds=assets['bounds']['cover']
             if job['use_video']:
-                pos=job['placement'];w=max(643,round(pos['dw']));h=max(643,round(pos['dh']))
-                cx=min(w-643,max(0,round(-pos['dx'])));cy=min(h-643,max(0,round(-pos['dy'])))
-                graph.append(f'[cover_src]tpad=stop_mode=clone:stop_duration={duration:.6f},fps={fps},scale={w}:{h}:flags=lanczos,setsar=1,crop=643:643:{cx}:{cy},scale={size}:{size}:flags=lanczos,format=rgb24[cover_pixels]')
+                if player_styles.supports(theme):
+                    from player_styles_export import video_filter
+                    graph.append('[cover_src]'+video_filter(project,cover_box,duration,fps)+'[cover_pixels]')
+                else:
+                    pos=job['placement'];w=max(643,round(pos['dw']));h=max(643,round(pos['dh']))
+                    cx=min(w-643,max(0,round(-pos['dx'])));cy=min(h-643,max(0,round(-pos['dy'])))
+                    graph.append(f'[cover_src]tpad=stop_mode=clone:stop_duration={duration:.6f},fps={fps},scale={w}:{h}:flags=lanczos,setsar=1,crop=643:643:{cx}:{cy},scale={size}:{size}:flags=lanczos,format=rgb24[cover_pixels]')
             else:graph.append(f'[{inputs["cover_source"]}:v]format=rgb24[cover_pixels]')
             src='cover_pixels'
             if theme in ('vinyl-player','center-record'):
                 period=vinyl_seconds_per_turn(project.get('vinylSecondsPerTurn'))
                 graph.append(f'[{src}]rotate=2*PI*t/{period:g}:ow={size}:oh={size}:fillcolor=black[cover_rotated]');src='cover_rotated'
             graph.append(f'[{inputs["mask"]}:v]format=gray[cover_mask]')
-            scaled=max(2,round(size*t['scale']))
-            graph.append(f'[{src}][cover_mask]alphamerge,format=rgba,scale={scaled}:{scaled}:flags=lanczos[cover_video]')
+            scaled=max(2,round(size*t['scale']));scaled_height=max(2,round(cover_height*t['scale']))
+            graph.append(f'[{src}][cover_mask]alphamerge,format=rgba,scale={scaled}:{scaled_height}:flags=lanczos[cover_video]')
             px=round(bounds['x']+t['x']+(x-bounds['x'])*t['scale']);py=round(bounds['y']+t['y']+(y-bounds['y'])*t['scale'])
             overlay('cover_video',px,py)
         if key in inputs:overlay(adapt(str(inputs[key])+':v',key))
         if key in ('lyrics','progress'):add_ass(key)
+        if key=='motion' and player_styles.supports(theme):add_ass(key)
+        if key=='info' and theme=='cinema-player':add_ass(key)
     current=apply_layer(graph,current,pendants,pendant_inputs,'top',fps)
     audio=add_audio_mix(graph,pendants,pendant_inputs,job.get('pendant_sources',{}),job['source'],ffmpeg,duration) if pendants else None
     graph.append(f'[{current}]format=yuv420p[v]')
@@ -190,6 +213,11 @@ def render_fast_job(job, ffmpeg, fps, attach_process, clean_job_files):
     process=None; tail=[]
     try:
         if job['state']=='cancelled':return
+        motion = player_styles.CONFIG.get(job['project'].get('theme'),{}).get('motion')
+        if motion:
+            from player_styles_export import write_motion
+            write_motion(job,ffmpeg,attach_process)
+            if job['state']=='cancelled':return
         contrast = None
         if job.get('background') and job['project'].get('theme') in (*FLOW_THEMES, 'vinyl-player'):
             from auto_lyrics import sample_background_groups

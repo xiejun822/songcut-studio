@@ -4,6 +4,9 @@
   const STORAGE_KEY = "songcut-studio-project-v1";
   const layout = window.SongcutLayout;
   layout.setSchema(await (await fetch("layout-schema.json?v=arm2")).json());
+  const playerStyles = window.SongcutPlayerStyles;
+  const styleConfig = await (await fetch("player-styles.json?v=1")).json();
+  playerStyles.setConfig(styleConfig);
   let layoutUi = null;
   let pendantUi = null;
   const canvas = document.getElementById("preview");
@@ -75,6 +78,12 @@
     empty: "#c7b8a9", activeBackground: "rgba(255,196,112,.14)", activeAccent: "#ffc470", activeTime: "#ffc470", idleTime: "#b4aa9f",
     activeText: "#fff8ed", idleText: "#c9c0b5", activeTranslation: "#f4dfbf", idleTranslation: "#a9a095", lyricLine: "rgba(255,196,112,.17)",
     coverStart: "#392d2a", coverMiddle: "#845642", coverEnd: "#d6a366", coverRing: "rgba(255,214,157,.55)", coverText: "#fff5e6", coverBorder: "rgba(255,196,112,.7)" };
+  for (const [key, style] of Object.entries(styleConfig)) {
+    THEMES[key] = { ...THEMES["flow-player"], canvas: style.background[0],
+      title: style.ink, activeText: style.ink, idleText: style.muted,
+      coverStart: style.background[0], coverMiddle: style.background[1], coverEnd: style.background[2],
+      coverBorder: style.accent, coverRing: style.accent, coverText: style.ink };
+  }
   const ids = [
     "project-import", "project-save", "export-png", "export-mode", "export-video", "shutdown-studio", "theme-select", "center-record-controls", "center-record-speed", "center-record-speed-value", "media-input",
     "hydrogen-background-controls", "hydrogen-appearance", "hydrogen-brightness", "hydrogen-brightness-value",
@@ -137,7 +146,7 @@
     if (Number.isFinite(vinylBlur)) base.vinylBackgroundBlur = Math.max(0, Math.min(30, vinylBlur));
     if (value.visualSource === "cover") base.visualSource = "cover";
     if (value.lyricDisplay === "scroll") base.lyricDisplay = "scroll";
-    if (["paper", "rainy-night", "flow-player", "spectrum-player", "minimal-caption", "vinyl-player", "hydrogen-player", "center-record"].includes(value.theme)) base.theme = value.theme;
+    if (Object.hasOwn(THEMES, value.theme)) base.theme = value.theme;
     Object.assign(base, hydrogenTheme.normalizeSettings(value));
     if (value.vinylBackgroundMode === "custom-image") base.vinylBackgroundMode = "custom-image";
     base.vinylBackgroundColors = vinylTheme.normalizeGradientColors(value.vinylBackgroundColors);
@@ -272,6 +281,65 @@
   let saveTimer = 0;
   let videoDrag = null;
   let videoFrameRequest = 0;
+  let spectrumContext = null;
+  let spectrumSource = null;
+  let spectrumMedia = null;
+  let spectrumStream = null;
+  let spectrumAnalyser = null;
+  let spectrumBytes = null;
+  let spectrumAttemptAt = 0;
+
+  async function prepareSpectrum() {
+    if (project.theme !== "waveform-player" || !mediaEl) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    spectrumContext ||= new AudioContextClass({sampleRate: 22050});
+    if (spectrumContext.state === "suspended") await spectrumContext.resume();
+  }
+
+  function readSpectrum() {
+    if (project.theme !== "waveform-player" || !spectrumContext || !mediaEl || mediaEl.paused) return [];
+    if (spectrumMedia !== mediaEl || !spectrumStream?.getAudioTracks().some(track => track.readyState === "live")) {
+      if (performance.now() - spectrumAttemptAt < 500) return [];
+      spectrumAttemptAt = performance.now();
+      spectrumSource?.disconnect();
+      spectrumAnalyser?.disconnect();
+      spectrumStream?.getTracks().forEach(track => track.stop());
+      const capture = mediaEl.captureStream || mediaEl.mozCaptureStream;
+      if (!capture) return [];
+      spectrumStream = capture.call(mediaEl);
+      if (!spectrumStream.getAudioTracks().length) return [];
+      spectrumSource = spectrumContext.createMediaStreamSource(spectrumStream);
+      spectrumAnalyser = spectrumContext.createAnalyser();
+      spectrumAnalyser.fftSize = 2048;
+      spectrumAnalyser.smoothingTimeConstant = .55;
+      spectrumAnalyser.minDecibels = -70;
+      spectrumAnalyser.maxDecibels = -5;
+      spectrumSource.connect(spectrumAnalyser);
+      spectrumBytes = new Uint8Array(spectrumAnalyser.frequencyBinCount);
+      spectrumMedia = mediaEl;
+    }
+    spectrumAnalyser.getByteFrequencyData(spectrumBytes);
+    return Array.from({length: 48}, (_, index) => {
+      const start = Math.max(1, Math.floor(55 * Math.pow(160, index / 48) * 2048 / spectrumContext.sampleRate));
+      const end = Math.min(spectrumBytes.length, Math.max(start + 1, Math.ceil(55 * Math.pow(160, (index + 1) / 48) * 2048 / spectrumContext.sampleRate)));
+      let peak = 0;
+      for (let bin = start; bin < end; bin++) peak = Math.max(peak, spectrumBytes[bin]);
+      return peak / 255;
+    });
+  }
+
+  function visualPlacement(width, height, frameWidth, frameHeight, transform) {
+    const scale = Math.min(3, Math.max(1, Number(transform.scale) || 1));
+    const ratio = Math.max(frameWidth / width, frameHeight / height) * scale;
+    const dw = width * ratio, dh = height * ratio;
+    const maxX = Math.max(0, (dw - frameWidth) / (2 * frameWidth));
+    const maxY = Math.max(0, (dh - frameHeight) / (2 * frameHeight));
+    const x = Math.max(-maxX, Math.min(maxX, Number(transform.x) || 0));
+    const y = Math.max(-maxY, Math.min(maxY, Number(transform.y) || 0));
+    return {dw, dh, dx: (frameWidth - dw) / 2 + x * frameWidth,
+      dy: (frameHeight - dh) / 2 + y * frameHeight, x, y, scale};
+  }
 
   function videoIsSelected() {
     return mediaKind === "video" && project.visualSource === "video";
@@ -290,6 +358,7 @@
     const vinyl = ["vinyl-player", "center-record"].includes(project.theme);
     const hydrogen = project.theme === "hydrogen-player";
     document.body.dataset.theme = project.theme;
+    document.body.classList.toggle("player-style", playerStyles.supports(project.theme));
     const picker = el["theme-select"];
     picker.querySelectorAll('[data-legacy-theme]').forEach(option => option.remove());
     if (["paper", "rainy-night"].includes(project.theme)) {
@@ -302,8 +371,8 @@
     el["center-record-controls"].classList.toggle("hidden", project.theme !== "center-record");
     el["center-record-speed"].value = String(project.vinylSecondsPerTurn);
     el["center-record-speed-value"].textContent = `${project.vinylSecondsPerTurn} 秒/圈`;
-    document.querySelector('meta[name="theme-color"]').content = hydrogen ? "#202c38" : player ? "#281e27" : rainy || vinyl ? "#193654" : "#e9e6dd";
-    el["export-status"].style.color = hydrogen ? "#c4ced5" : player ? "#e0d3d4" : rainy || vinyl ? "#b7d0e8" : "#4b5f60";
+    document.querySelector('meta[name="theme-color"]').content = playerStyles.supports(project.theme) ? styleConfig[project.theme].background[0] : hydrogen ? "#202c38" : player ? "#281e27" : rainy || vinyl ? "#193654" : "#e9e6dd";
+    el["export-status"].style.color = playerStyles.supports(project.theme) ? styleConfig[project.theme].muted : hydrogen ? "#c4ced5" : player ? "#e0d3d4" : rainy || vinyl ? "#b7d0e8" : "#4b5f60";
     updateHydrogenControls();
     updateVinylBackgroundControls();
     updateVisualControls();
@@ -335,7 +404,9 @@
     const width = useVideo ? video.videoWidth : coverImage?.naturalWidth;
     const height = useVideo ? video.videoHeight : coverImage?.naturalHeight;
     if (width && height) {
-      const placement = getVideoPlacement(width, height, coverFrame.size, next);
+      const box = styleConfig[project.theme]?.cover;
+      const placement = box ? visualPlacement(width, height, box.width, box.height, next)
+        : getVideoPlacement(width, height, coverFrame.size, next);
       project[key] = { x: placement.x, y: placement.y, scale: placement.scale };
     } else {
       project[key] = {
@@ -364,7 +435,7 @@
     el["video-reset"].disabled = !adjustable;
     el["video-zoom"].value = String(transform.scale);
     el["video-zoom-value"].textContent = Math.round(transform.scale * 100) + "%";
-    const frameName = ["vinyl-player", "center-record"].includes(project.theme) ? "唱片中央的圆形画面" : "预览中的方形画面";
+    const frameName = playerStyles.supports(project.theme) ? "预览中的视频与封面画面" : ["vinyl-player", "center-record"].includes(project.theme) ? "唱片中央的圆形画面" : "预览中的方形画面";
     el["visual-help"].textContent = adjustable
       ? `在${frameName}按住拖动；图片刚好铺满时，先放大到 100% 以上再拖动。用滑杆或鼠标滚轮缩放。`
       : `导入视频或封面后，可在${frameName}上拖动，并用滑杆或鼠标滚轮缩放。`;
@@ -539,7 +610,7 @@
 
   function status(message, error = false) {
     el["export-status"].textContent = message;
-    el["export-status"].style.color = error ? "#e58f82" : (["hydrogen-player", "center-record"].includes(project.theme) ? "#c4ced5" : project.theme === "flow-player" ? "#e0d3d4" : ["rainy-night", "vinyl-player"].includes(project.theme) ? "#b7d0e8" : "#4b5f60");
+    el["export-status"].style.color = error ? "#e58f82" : playerStyles.supports(project.theme) ? styleConfig[project.theme].muted : (["hydrogen-player", "center-record"].includes(project.theme) ? "#c4ced5" : project.theme === "flow-player" ? "#e0d3d4" : ["rainy-night", "vinyl-player"].includes(project.theme) ? "#b7d0e8" : "#4b5f60");
   }
 
   function saveDraft() {
@@ -973,6 +1044,7 @@
     let stopWatchingVisibility = null;
     let audioMix = null;
     try {
+      await prepareSpectrum();
       await pendantUi.prepareAudio();
       canvasStream = canvas.captureStream(30);
       const createdPromise = exportApi("/api/recordings", {
@@ -1157,7 +1229,7 @@
       if (hasCustomLayout && availability.layoutEngine !== "ffmpeg-layered-v1") {
         throw new Error("请先保存项目，关闭并重新启动制作台，再进行自定义布局合成。");
       }
-      const times = fastVideo ? null : frameTimes(duration, sortedLyrics().map(line => parseTime(line.time)), 5, project.lyricDisplay === "scroll" || ["hydrogen-player","center-record"].includes(project.theme));
+      const times = fastVideo ? null : playerStyles.supports(project.theme) ? [0] : frameTimes(duration, sortedLyrics().map(line => parseTime(line.time)), 5, project.lyricDisplay === "scroll" || ["hydrogen-player","center-record"].includes(project.theme));
       const cutVideoHole = videoIsSelected();
       const placement = cutVideoHole
         ? getVideoPlacement(video.videoWidth, video.videoHeight, coverFrame.size, project.videoTransform)
@@ -1314,6 +1386,27 @@
     ctx.strokeStyle = themeColors().coverBorder;
     ctx.lineWidth = 2;
     ctx.strokeRect(x - 1, y - 1, size + 2, size + 2);
+  }
+
+  function drawVisual(x, y, width, height) {
+    const useVideo = videoIsSelected() && video.readyState >= 2;
+    const source = useVideo ? video : coverImage;
+    const sw = source && (source.videoWidth || source.naturalWidth);
+    const sh = source && (source.videoHeight || source.naturalHeight);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
+    ctx.fillStyle = themeColors().canvas; ctx.fillRect(x, y, width, height);
+    if (sw && sh) {
+      const p = visualPlacement(sw, sh, width, height, useVideo ? project.videoTransform : project.coverTransform);
+      ctx.drawImage(source, x + p.dx, y + p.dy, p.dw, p.dh);
+    } else {
+      const gradient = ctx.createLinearGradient(x, y, x + width, y + height);
+      gradient.addColorStop(0, themeColors().coverStart);
+      gradient.addColorStop(.55, themeColors().coverMiddle);
+      gradient.addColorStop(1, themeColors().coverEnd);
+      ctx.fillStyle = gradient; ctx.fillRect(x, y, width, height);
+    }
+    ctx.restore();
   }
 
   function fitText(value, maxWidth) {
@@ -1785,6 +1878,13 @@
     const W = canvas.width;
     const H = canvas.height;
     const palette = themeColors();
+    if (playerStyles.supports(project.theme)) {
+      playerStyles.draw(ctx, project, {lines: sortedLyrics(), seconds: currentTime,
+        duration: mediaEl && Number.isFinite(mediaEl.duration) ? mediaEl.duration : project.duration,
+        playing: !!mediaEl && !mediaEl.paused, parseTime, drawVisual, spectrum: readSpectrum()});
+      pendantUi?.drawLayer("top");
+      return;
+    }
     if (project.theme === "center-record") {
       centerRecord.draw(ctx, project, {lines: sortedLyrics(), seconds: currentTime,
         duration: mediaEl && Number.isFinite(mediaEl.duration) ? mediaEl.duration : project.duration, drawCover, parseTime});
@@ -2103,7 +2203,9 @@
         y: (event.clientY - rect.top) * canvas.height / rect.height
       });
     };
-    const activeFrame = () => ["flow-player", "spectrum-player", "minimal-caption"].includes(project.theme)
+    const activeFrame = () => playerStyles.supports(project.theme)
+      ? {...styleConfig[project.theme].cover, size: styleConfig[project.theme].cover.width}
+      : ["flow-player", "spectrum-player", "minimal-caption"].includes(project.theme)
       ? { x: 94, y: 126, size: 560 }
       : project.theme === "center-record" ? centerRecord.LABEL
       : project.theme === "vinyl-player" ? vinylTheme.LABEL
@@ -2115,7 +2217,7 @@
         return Math.hypot(point.x - frame.cx, point.y - frame.cy) <= frame.radius;
       }
       return point.x >= frame.x && point.x <= frame.x + frame.size &&
-        point.y >= frame.y && point.y <= frame.y + frame.size;
+        point.y >= frame.y && point.y <= frame.y + (frame.height || frame.size);
     };
     canvas.addEventListener("pointerdown", event => {
       if (exportState) return;
@@ -2127,7 +2229,7 @@
       videoDrag = {
         id: event.pointerId, startX: point.x, startY: point.y,
         originX: transform.x, originY: transform.y,
-        scale: transform.scale, frameSize: frame.size,
+        scale: transform.scale, frameSize: frame.size, frameHeight: frame.height || frame.size,
         angle: ["vinyl-player", "center-record"].includes(project.theme)
           ? vinylTheme.rotationAngle(currentTime, project.vinylSecondsPerTurn) : 0
       };
@@ -2144,7 +2246,7 @@
       if (!videoDrag || videoDrag.id !== event.pointerId) return;
       const point = canvasPoint(event);
       const screenX = (point.x - videoDrag.startX) / videoDrag.frameSize;
-      const screenY = (point.y - videoDrag.startY) / videoDrag.frameSize;
+      const screenY = (point.y - videoDrag.startY) / videoDrag.frameHeight;
       const angle = videoDrag.angle;
       const localX = screenX * Math.cos(angle) + screenY * Math.sin(angle);
       const localY = -screenX * Math.sin(angle) + screenY * Math.cos(angle);
@@ -2244,6 +2346,7 @@
       const next = el["theme-select"].value;
       if (next === "hydrogen-player" && project.theme !== next) project.lyricDisplay = "scroll";
       project.theme = next;
+      prepareSpectrum().catch(error => status("频谱读取失败：" + error.message, true));
       pendantUi?.refresh();
       updateThemeControls(); updateLyricDisplayButtons(); saveDraft(); drawPreview();
     });
@@ -2280,6 +2383,7 @@
       if (!mediaEl.paused) mediaEl.pause();
       else {
         try {
+          await prepareSpectrum();
           await mediaEl.play();
         } catch (error) {
           status("无法播放素材：" + (error?.message || String(error)), true);

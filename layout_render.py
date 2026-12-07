@@ -10,6 +10,8 @@ from renderer import (FrameRenderer, THEME_PALETTES, font, label, cover_image,
                       placeholder_art, parse_time, format_time, vinyl_seconds_per_turn)
 import hydrogen_theme
 import center_record
+import player_styles
+from functools import partial
 from hydrogen_theme import _text, _corner, wrap_text
 
 WIDTH, HEIGHT = 1920, 1080
@@ -82,8 +84,14 @@ class LayoutRenderer(FrameRenderer):
         self.theme=project['theme']
         self.layout=normalize_layout(project)
         self.lyrics=sorted(project.get('lyrics',[]),key=lambda line:parse_time(line.get('time',0)))
-        self.colors=THEME_PALETTES[self.theme]
+        self.colors=THEME_PALETTES.get(self.theme, THEME_PALETTES["flow-player"])
         self.artwork=cover_image(project.get('coverData',''),project.get('coverTransform')) or placeholder_art(self.theme)
+        if player_styles.supports(self.theme):
+            self.artwork = player_styles.artwork_image(project.get("coverData", "")) or placeholder_art("flow-player")
+            self.background = player_styles.background(project, self.artwork)
+            self.painters = {key: partial(self._paint_player_style, key) for key in self.layout}
+            self.static = {}
+            return
         self._hydrogen_rows=hydrogen_theme.prepare_lyrics(self.lyrics,parse_time,font)
         self.background=self._make_background()
         prefix={'flow-player':'flow','spectrum-player':'flow','minimal-caption':'flow','vinyl-player':'vinyl','hydrogen-player':'hydrogen','center-record':'center'}[self.theme]
@@ -92,6 +100,10 @@ class LayoutRenderer(FrameRenderer):
         for key in self.layout:
             if key not in ('cover','progress','lyrics'):
                 self.static[key]=transform_layer(self.painters[key](),SCHEMA[self.theme][key],self.layout[key])
+
+    def _paint_player_style(self, key, seconds=0):
+        return player_styles.layer(self.project, key, seconds, self.duration, self.artwork,
+            font, parse_time, use_video=self.use_video)
 
     def _make_background(self):
         if self.theme=='center-record':
@@ -143,7 +155,7 @@ class LayoutRenderer(FrameRenderer):
     def render(self, seconds, video_frame=None):
         image=self.background.copy()
         if video_frame is not None:
-            self.artwork=transformed_art(video_frame,self.project.get('videoTransform'))
+            self.artwork = video_frame.convert("RGBA") if player_styles.supports(self.theme) else transformed_art(video_frame,self.project.get("videoTransform"))
             if self.theme in ('flow-player','spectrum-player','minimal-caption'):
                 ambient=ImageOps.fit(video_frame.convert('RGBA'),(480,270),Image.Resampling.BILINEAR)
                 ambient=ImageEnhance.Color(ambient.filter(ImageFilter.GaussianBlur(12))).enhance(.75)

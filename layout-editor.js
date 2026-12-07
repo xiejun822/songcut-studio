@@ -57,7 +57,7 @@
     const $=id=>document.getElementById(id), overlay=$("layout-overlay"),toggle=$("layout-edit"), panel=$("layout-panel"), select=$("layout-group");
     const fields={x:$("layout-x"),y:$("layout-y"),scale:$("layout-scale"),visible:$("layout-visible")};
     let selected="cover",lastTheme="",editing=false,drag=null,lastSignature="";
-    const presetStore=root.SongcutLayoutPresets.createPresetStore(localStorage,(theme,value)=>normalizeLayouts({[theme]:value})[theme],['flow-player','spectrum-player','minimal-caption','vinyl-player','hydrogen-player']);
+    const presetStore=root.SongcutLayoutPresets.createPresetStore(localStorage,(theme,value)=>normalizeLayouts({[theme]:value})[theme],Object.keys(schema.themes));
     const presetStatus=$("preset-status"),presetList=$("preset-list");
     const presetMessage=message=>{presetStatus.textContent=message;};
     function refreshPresets() {

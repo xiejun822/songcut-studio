@@ -27,6 +27,7 @@ from direct_video import direct_video_command, write_ass
 from layout_render import has_custom_layout
 from layout_fast_export import render_fast_job
 from pendant_export import active_pendants
+import player_styles
 
 JOBS: dict[str, dict] = {}
 JOBS_LOCK = threading.Lock()
@@ -244,7 +245,7 @@ def attach_process(job: dict, process: subprocess.Popen) -> None:
 
 
 def render_job(job: dict, ffmpeg: str) -> None:
-    if has_custom_layout(job["project"]) or job.get("background") or active_pendants(job['project']):
+    if player_styles.supports(job['project'].get('theme')) or has_custom_layout(job["project"]) or job.get("background") or active_pendants(job['project']):
         return render_fast_job(job, ffmpeg, 30, attach_process, clean_job_files)
     output_tail: list[str] = []
     try:
@@ -365,7 +366,7 @@ def convert_recording_job(job: dict, ffmpeg: str) -> None:
 
 
 def render_direct_video_job(job: dict, ffmpeg: str) -> None:
-    if has_custom_layout(job["project"]) or job.get("background") or active_pendants(job['project']):
+    if player_styles.supports(job['project'].get('theme')) or has_custom_layout(job["project"]) or job.get("background") or active_pendants(job['project']):
         return render_fast_job(job, ffmpeg, 60, attach_process, clean_job_files)
     output_tail: list[str] = []
     try:

@@ -45,6 +45,38 @@
       "volume": {"label":"音量装饰","x":74,"y":902,"width":430,"height":50},
       "lyrics": {"label":"歌词与高亮白条","x":574,"y":116,"width":1294,"height":884},
       "footer": {"label":"底部标注","x":74,"y":1036,"width":1800,"height":27}
+    },
+    "cinema-player": {
+      "cover": {"label":"视频与封面","x":0,"y":0,"width":1920,"height":1080},
+      "info": {"label":"歌曲信息","x":90,"y":82,"width":1300,"height":110},
+      "lyrics": {"label":"歌词与翻译","x":180,"y":788,"width":1560,"height":196},
+      "progress": {"label":"进度与时间","x":90,"y":1024,"width":1740,"height":70}
+    },
+    "glass-player": {
+      "cover": {"label":"视频与封面","x":100,"y":176,"width":680,"height":680},
+      "info": {"label":"歌曲信息","x":100,"y":894,"width":680,"height":110},
+      "lyrics": {"label":"歌词与翻译","x":910,"y":210,"width":850,"height":650},
+      "progress": {"label":"进度与时间","x":910,"y":944,"width":850,"height":70}
+    },
+    "floating-player": {
+      "cover": {"label":"视频与封面","x":408,"y":100,"width":1104,"height":621},
+      "info": {"label":"歌曲信息","x":408,"y":30,"width":1104,"height":110},
+      "lyrics": {"label":"歌词与翻译","x":240,"y":770,"width":1440,"height":180},
+      "progress": {"label":"进度与时间","x":408,"y":1004,"width":1104,"height":70}
+    },
+    "cassette-player": {
+      "motion": {"label":"磁带与卷轴","x":100,"y":210,"width":900,"height":600},
+      "cover": {"label":"视频与封面","x":250,"y":256,"width":520,"height":170},
+      "info": {"label":"歌曲信息","x":140,"y":94,"width":820,"height":110},
+      "lyrics": {"label":"歌词与翻译","x":1120,"y":270,"width":660,"height":520},
+      "progress": {"label":"进度与时间","x":140,"y":924,"width":820,"height":70}
+    },
+    "waveform-player": {
+      "motion": {"label":"音频频谱","x":70,"y":104,"width":590,"height":590},
+      "cover": {"label":"视频与封面","x":165,"y":200,"width":400,"height":400},
+      "info": {"label":"歌曲信息","x":105,"y":754,"width":520,"height":110},
+      "lyrics": {"label":"歌词与翻译","x":870,"y":230,"width":910,"height":620},
+      "progress": {"label":"进度与时间","x":870,"y":952,"width":910,"height":70}
     }
   }
 }

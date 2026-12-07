@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 import hydrogen_theme
 import center_record
+import player_styles
 
 
 WIDTH, HEIGHT = 1920, 1080
@@ -229,6 +230,13 @@ class FrameRenderer:
         self.base = self._make_base()
 
     def _make_base(self) -> Image.Image:
+        if player_styles.supports(self.project.get("theme")):
+            self._styles_artwork = player_styles.artwork_image(self.project.get("coverData", "")) or placeholder_art("flow-player")
+            image = player_styles.background(self.project, self._styles_artwork)
+            for key in ("motion", "cover", "info"):
+                image.alpha_composite(player_styles.layer(self.project, key, 0, self.duration,
+                    self._styles_artwork, font, parse_time, use_video=self.use_video))
+            return image
         if self.project.get("theme") == "center-record":
             artwork = cover_image(self.project.get("coverData",""),self.project.get("coverTransform")) or placeholder_art("vinyl-player")
             image,self._vinyl_art = center_record.make_base(self.project,self.use_video,artwork,self.external_vinyl_art,font)
@@ -428,6 +436,12 @@ class FrameRenderer:
         return image
 
     def render(self, seconds: float) -> Image.Image:
+        if player_styles.supports(self.project.get("theme")):
+            image = player_styles.background(self.project, self._styles_artwork)
+            for key in ("motion", "cover", "info", "lyrics", "progress"):
+                image.alpha_composite(player_styles.layer(self.project, key, seconds, self.duration,
+                    self._styles_artwork, font, parse_time, use_video=self.use_video))
+            return image
         image = self.base.copy()
         if self.project.get("theme") == "center-record":
             return center_record.draw_frame(image,self._vinyl_art,self.project,self.lyrics,seconds,self.duration,

@@ -2,8 +2,13 @@
   'use strict';
   const model = root.SongcutPendants;
   const $ = id => document.getElementById(id);
-  const labels = {cover:'封面 / 唱片', arm:'唱臂', header:'顶部文字', info:'歌曲信息', lyrics:'歌词', progress:'进度', controls:'播放装饰', volume:'音量装饰', footer:'页脚'};
+  const labels = {motion:'卷轴 / 频谱', cover:'封面 / 唱片', arm:'唱臂', header:'顶部文字', info:'歌曲信息', lyrics:'歌词', progress:'进度', controls:'播放装饰', volume:'音量装饰', footer:'页脚'};
   const groups = {
+    'cinema-player':['cover','info','lyrics','progress'],
+    'glass-player':['cover','info','lyrics','progress'],
+    'floating-player':['cover','info','lyrics','progress'],
+    'cassette-player':['motion','cover','info','lyrics','progress'],
+    'waveform-player':['motion','cover','info','lyrics','progress'],
     'flow-player':['cover','info','lyrics','progress','controls','footer'],
     'spectrum-player':['cover','info','lyrics','progress','controls','footer'],
     'minimal-caption':['cover','info','lyrics','progress','controls','footer'],

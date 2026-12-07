@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e9e6dd">
   <title>歌切制作台</title>
-  <link rel="stylesheet" href="styles.css?v=pendant1">
+  <link rel="stylesheet" href="styles.css?v=styles5">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark">◉</span><div><strong>歌切制作台</strong><small>LYRIC VIDEO STUDIO</small></div></div>
     <div class="top-actions">
-      <label class="theme-picker">主题<select id="theme-select" aria-label="制作台主题"><option value="flow-player">流光播放器</option><option value="spectrum-player">霓虹频谱</option><option value="minimal-caption">极简字幕</option><option value="vinyl-player">黑胶歌词</option><option value="hydrogen-player">氢音播放器</option><option value="center-record">居中唱片</option></select></label>
+      <label class="theme-picker">主题<select id="theme-select" aria-label="制作台主题"><option value="flow-player">流光播放器</option><option value="spectrum-player">霓虹频谱</option><option value="minimal-caption">极简字幕</option><option value="vinyl-player">黑胶歌词</option><option value="hydrogen-player">氢音播放器</option><option value="center-record">居中唱片</option><option value="cinema-player">大画面字幕</option><option value="glass-player">磨砂双栏</option><option value="floating-player">悬浮卡片</option><option value="cassette-player">复古磁带</option><option value="waveform-player">音频频谱</option></select></label>
       <label class="button ghost" for="project-import">导入 JSON</label>
       <input id="project-import" type="file" accept=".json,application/json" hidden>
       <button id="project-save" class="button ghost" type="button">保存 JSON</button>
@@ -50,7 +50,7 @@
 
       <section class="editor-section layout-section" aria-label="自由排版">
         <div class="editor-section-title"><span class="number">L</span><h3>自由排版</h3></div>
-        <p id="layout-unavailable" class="field-note hidden">选择“流光播放器”“黑胶歌词”或“氢音播放器”即可编辑排版。</p>
+        <p id="layout-unavailable" class="field-note hidden">选择支持自由排版的播放器主题即可编辑。</p>
         <div id="layout-panel">
           <label class="layout-select-label" for="layout-group">当前元素<select id="layout-group" aria-label="排版元素"></select></label>
           <label class="layout-visible-label"><input id="layout-visible" type="checkbox" checked>在画面中显示</label>
@@ -239,6 +239,7 @@
   <script src="pendants.js?v=squash2"></script>
   <script src="pendant-storage.js?v=1"></script>
   <script src="pendant-manager.js?v=squash2"></script>
-  <script src="app.js?v=squash2"></script>
+  <script src="player-styles.js?v=1"></script>
+  <script src="app.js?v=styles5"></script>
 </body>
 </html>
