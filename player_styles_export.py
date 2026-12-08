@@ -71,7 +71,7 @@ def write_ass(project, duration, path, *, only=None):
             for row in player_styles.lyric_rows(project, lyrics, start_cs/100, parse_time):
                 prepared = player_styles.prepare_lyric_row(row, font)
                 alignment = 8 if row['align'] == 'center' else 7
-                color = config['ink'] if row['active'] else config['muted']
+                color = row.get('ink',config['ink']) if row['active'] else config['muted']
                 effect = project.get('lyricEffect', 'sweep' if project.get('karaoke') else 'plain')
                 if row['active'] and effect == 'highlight':
                     color = config['accent']
@@ -217,7 +217,7 @@ def write_motion(job, ffmpeg, attach_process):
 def write_cinema_info(project, duration, path):
     from direct_video import ASS_HEADER
     from renderer import font, fit_text
-    config = player_styles.CONFIG['cinema-player']
+    config = player_styles.CONFIG[project['theme']]
     info = config['info']
     events = []
     end = min(round(duration * 100), 700)

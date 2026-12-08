@@ -1,5 +1,7 @@
 :root{--paper:#ebe9e2;--paper-dark:#dedbd1;--ink:#202525;--muted:#6e7777;--line:#caccc7;--accent:#bf773b;--blue:#243f50;--white:#fffdf8}
 .pilot-badge{display:inline-block;font:700 10px "Microsoft YaHei",sans-serif;letter-spacing:.05em;border:1px solid currentColor;padding:2px 6px;vertical-align:middle;color:var(--accent)}
+body[data-theme="portrait-player"] .canvas-frame{width:min(100%,36vh);aspect-ratio:9/16;margin:auto;overflow:hidden}
+body[data-theme="portrait-player"] .canvas-stage{width:315.79%;max-width:none;left:-107.895%}
 .canvas-stage{position:relative;isolation:isolate}
 .layout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;font-size:11px;color:var(--muted)}
 .layout-toolbar .button{padding:8px 13px;font-size:12px}

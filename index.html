@@ -11,12 +11,12 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">◉</span><div><strong>歌切制作台</strong><small>LYRIC VIDEO STUDIO</small></div></div>
     <div class="top-actions">
-      <label class="theme-picker">主题<select id="theme-select" aria-label="制作台主题"><option value="flow-player">流光播放器</option><option value="spectrum-player">霓虹频谱</option><option value="minimal-caption">极简字幕</option><option value="vinyl-player">黑胶歌词</option><option value="hydrogen-player">氢音播放器</option><option value="center-record">居中唱片</option><option value="cinema-player">大画面字幕</option><option value="glass-player">磨砂双栏</option><option value="floating-player">悬浮卡片</option><option value="cassette-player">复古磁带</option><option value="waveform-player">音频频谱</option></select></label>
+      <label class="theme-picker">主题<select id="theme-select" aria-label="制作台主题"><option value="stage-player">直播舞台</option><option value="portrait-player">竖屏副歌</option><option value="songbook-player">歌本双语</option><option value="duet-player">双人对唱</option><option value="flow-player">流光播放器</option><option value="spectrum-player">霓虹频谱</option><option value="minimal-caption">极简字幕</option><option value="vinyl-player">黑胶歌词</option><option value="hydrogen-player">氢音播放器</option><option value="center-record">居中唱片</option><option value="cinema-player">大画面字幕</option><option value="glass-player">磨砂双栏</option><option value="floating-player">悬浮卡片</option><option value="cassette-player">复古磁带</option><option value="waveform-player">音频频谱</option></select></label>
       <label class="button ghost" for="project-import">导入 JSON</label>
       <input id="project-import" type="file" accept=".json,application/json" hidden>
       <button id="project-save" class="button ghost" type="button">保存 JSON</button>
       <button id="draft-backup-save" class="button ghost" type="button" hidden>下载冲突前草稿</button>
-      <button id="export-png" class="button ghost" type="button">导出当前画面</button>
+      <button id="export-png" class="button ghost" type="button">导出当前画面</button><button id="save-cover" class="button ghost">取帧做封面</button>
       <label class="export-mode">导出方式<select id="export-mode" aria-label="视频导出方式"><option value="video-direct">视频直合 60 帧</option><option value="direct" selected>直接合成 30 帧</option><option value="record">实时录制</option></select></label>
       <button id="export-video" class="button primary" type="button">导出视频</button>
       <button id="shutdown-studio" class="button shutdown" type="button">关闭制作台</button>
@@ -48,6 +48,8 @@
     <aside class="editor" aria-label="内容编辑">
       <div class="editor-header"><span class="eyebrow">CONTENT</span><h2>内容编排</h2><p>导入歌曲，给歌词逐句打点，预览并导出。</p></div>
 
+      <section class="editor-section"><label>主播模板<select id="host-template"></select></label>
+<button id="host-save" class="button ghost">按当前主播保存模板</button><button id="host-apply" class="button ghost">套用模板</button></section>
       <section class="editor-section layout-section" aria-label="自由排版">
         <div class="editor-section-title"><span class="number">L</span><h3>自由排版</h3></div>
         <p id="layout-unavailable" class="field-note hidden">选择支持自由排版的播放器主题即可编辑。</p>

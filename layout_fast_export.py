@@ -35,7 +35,7 @@ def build_fast_assets(job, contrast=None):
     write_ass(project,job['duration'],path/'layout-lyrics.ass',only='lyrics',contrast=contrast)
     write_ass(project,job['duration'],path/'layout-progress.ass',only='progress')
     player_style = player_styles.supports(theme)
-    if theme=='cinema-player':
+    if theme in ('cinema-player','stage-player'):
         from player_styles_export import write_cinema_info
         write_cinema_info(project,job['duration'],path/'layout-info.ass')
     dynamic_cover = bool(layout['cover']['visible'] and (job['use_video'] or theme in ('vinyl-player','center-record')))
@@ -61,7 +61,7 @@ def build_fast_assets(job, contrast=None):
     else: box=None
     layers={}
     for key,trans in layout.items():
-        if not trans['visible'] or key=='lyrics' or (theme=='cinema-player' and key=='info'): continue
+        if not trans['visible'] or key=='lyrics' or (theme in ('cinema-player','stage-player') and key=='info'): continue
         if key=='progress':
             image=_rail(theme,project)
         else:
@@ -100,7 +100,7 @@ def build_fast_assets(job, contrast=None):
         if not trans['visible']:continue
         if key=='cover' and dynamic_cover:flush()
         if key in adaptive_groups:flush()
-        if key in ('lyrics','progress','motion') or (theme=='cinema-player' and key=='info'):flush()
+        if key in ('lyrics','progress','motion') or (theme in ('cinema-player','stage-player') and key=='info'):flush()
         if key in layers:pending.append(key)
         if key in ('progress','motion') or key in adaptive_groups:flush()
     flush();layers=batches
@@ -198,10 +198,11 @@ def build_fast_command(job,ffmpeg,fps,assets):
         if key in inputs:overlay(adapt(str(inputs[key])+':v',key))
         if key in ('lyrics','progress'):add_ass(key)
         if key=='motion' and player_styles.supports(theme):add_ass(key)
-        if key=='info' and theme=='cinema-player':add_ass(key)
+        if key=='info' and theme in ('cinema-player','stage-player'):add_ass(key)
     current=apply_layer(graph,current,pendants,pendant_inputs,'top',fps)
     audio=add_audio_mix(graph,pendants,pendant_inputs,job.get('pendant_sources',{}),job['source'],ffmpeg,duration) if pendants else None
-    graph.append(f'[{current}]format=yuv420p[v]')
+    portrait = 'crop=608:1080:656:0,scale=1080:1920,setsar=1,' if theme == 'portrait-player' else ''
+    graph.append(f'[{current}]{portrait}format=yuv420p[v]')
     cmd+=['-filter_complex',';'.join(graph),'-map','[v]','-map',('['+audio+']') if audio else '1:a:0?',
           '-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-r',str(fps),
           '-c:a','aac','-b:a','192k','-t',f'{duration:.6f}','-movflags','+faststart',

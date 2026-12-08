@@ -181,6 +181,17 @@ def lyric_rows(project, lyrics, seconds, parse_time):
             "alpha": transition if single else (1 if active else max(.18, .5 - .1 * distance)),
             "active": active, "align": box["align"], "width": box["width"]-8, "height":box["height"], "maxLines": 2 if single else 1,
         })
+        if project["theme"] == "duet-player":
+            row = rows[-1]
+            text = row["text"]
+            role = "B" if index % 2 else "A"
+            if len(text) >= 2 and text[0].upper() in ("A", "B", "合") and text[1] in (":", "："):
+                role = text[0].upper()
+                row["text"] = text[2:].lstrip()
+            row["align"] = "center"
+            row["width"] = box["width"] * .53 - 8
+            row["x"] = box["x"] + box["width"] * {"A":.27,"B":.73,"合":.5}[role]
+            row["ink"] = {"A":"#ffc2df","B":"#9be7ff","合":"#fff5be"}[role]
     return rows
 
 
@@ -209,7 +220,7 @@ def _cover(project, artwork, use_video):
     config = CONFIG[project["theme"]]
     box = config["cover"]
     image = Image.new("RGBA", (WIDTH, HEIGHT))
-    if project["theme"] != "cinema-player":
+    if project["theme"] not in ("cinema-player","stage-player"):
         shadow = Image.new("RGBA", image.size)
         floating = project["theme"] == "floating-player"
         offset = 24 if floating else 16
@@ -225,7 +236,7 @@ def _cover(project, artwork, use_video):
     if not use_video and artwork is not None:
         transform = project.get("coverTransform")
         image.alpha_composite(media_image(artwork, box, transform), (box["x"], box["y"]))
-    if project["theme"] == "cinema-player":
+    if project["theme"] in ("cinema-player","stage-player"):
         shade = Image.new("RGBA", (1, HEIGHT))
         for y in range(HEIGHT):
             if y < 300:
@@ -327,7 +338,7 @@ def layer(project, key, seconds, duration, artwork, font, parse_time, use_video=
     if key == "info":
         box = config["info"]
         x = box["x"] + box["width"] / 2 if box["align"] == "center" else box["x"]
-        opacity = 1 if project["theme"] != "cinema-player" else max(0, min(1, 7 - seconds))
+        opacity = 1 if project["theme"] not in ("cinema-player","stage-player") else max(0, min(1, 7 - seconds))
         title = project.get("title") or "未命名歌曲"
         if project["theme"] == "floating-player":
             title += "  ·  " + (project.get("artist") or "未填写主播")
@@ -347,7 +358,7 @@ def layer(project, key, seconds, duration, artwork, font, parse_time, use_video=
                   box["y"]+box["height"]/2, round(box["size"]*.65), config["muted"], box["width"], font, align=box["align"])
         for row in lyric_rows(project, lyrics, seconds, parse_time):
             prepared = prepare_lyric_row(row, font)
-            color = config["ink"] if row["active"] else config["muted"]
+            color = row.get("ink",config["ink"]) if row["active"] else config["muted"]
             for index, main in enumerate(prepared["main"]):
                 _text(draw, main, row["x"], row["y"]+index*prepared["lineStep"], prepared["size"],
                       _rgba(color, row["alpha"]), row["width"], font, bold=row["active"], align=row["align"])

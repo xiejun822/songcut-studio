@@ -4,6 +4,10 @@
   const $ = id => document.getElementById(id);
   const labels = {motion:'卷轴 / 频谱', cover:'封面 / 唱片', arm:'唱臂', header:'顶部文字', info:'歌曲信息', lyrics:'歌词', progress:'进度', controls:'播放装饰', volume:'音量装饰', footer:'页脚'};
   const groups = {
+    'stage-player':['cover','info','lyrics','progress'],
+    'portrait-player':['cover','info','lyrics','progress'],
+    'songbook-player':['cover','info','lyrics','progress'],
+    'duet-player':['cover','info','lyrics','progress'],
     'cinema-player':['cover','info','lyrics','progress'],
     'glass-player':['cover','info','lyrics','progress'],
     'floating-player':['cover','info','lyrics','progress'],

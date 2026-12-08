@@ -980,10 +980,23 @@
     status("项目 JSON 已保存。歌曲文件需要下次重新导入。");
   }
 
+  function outputCanvas() {
+    if (project.theme !== "portrait-player") return canvas;
+    const output = document.createElement("canvas");
+    output.width = 1080;
+    output.height = 1920;
+    copyPortrait(output);
+    return output;
+  }
+
+  function copyPortrait(output) {
+    output.getContext("2d").drawImage(canvas,656,0,608,1080,0,0,1080,1920);
+  }
+
   function exportPng() {
     pendantUi?.setSuspend(true);
     drawPreview();
-    canvas.toBlob(blob => {
+    outputCanvas().toBlob(blob => {
       if (!blob) return status("当前画面导出失败。", true);
       downloadBlob(blob, fileStem() + "-" + formatTime(currentTime).replace(/:/g, "-") + ".png");
       status("已导出当前画面 PNG。");
@@ -1057,7 +1070,8 @@
     try {
       await prepareSpectrum();
       await pendantUi.prepareAudio();
-      canvasStream = canvas.captureStream(30);
+      state.recordCanvas = outputCanvas();
+      canvasStream = state.recordCanvas.captureStream(30);
       const createdPromise = exportApi("/api/recordings", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ duration, filename: fileStem() })
@@ -1897,6 +1911,7 @@
         duration: mediaEl && Number.isFinite(mediaEl.duration) ? mediaEl.duration : project.duration,
         playing: !!mediaEl && !mediaEl.paused, parseTime, drawVisual, spectrum: readSpectrum()});
       pendantUi?.drawLayer("top");
+      if (exportState?.recordCanvas && exportState.recordCanvas !== canvas) copyPortrait(exportState.recordCanvas);
       return;
     }
     if (project.theme === "center-record") {
@@ -2425,6 +2440,52 @@
         status('已下载冲突前草稿。');
       } catch(error) {status('读取草稿备份失败：'+(error?.message||String(error)),true);}
     });
+    const templates = document.getElementById("host-template");
+    const readTemplates = () => {
+      let rows;
+      try { rows = JSON.parse(localStorage.getItem("songcut-host-templates") || "[]"); }
+      catch { return []; }
+      return Array.isArray(rows) ? rows.filter(row => row && typeof row.artist === "string" && Object.hasOwn(THEMES,row.theme)) : [];
+    };
+    function refreshTemplates() {
+      templates.replaceChildren(...readTemplates().map(row => new Option(row.artist,row.artist)));
+    }
+    refreshTemplates();
+    document.getElementById("host-save").onclick = () => {
+      const artist = project.artist.trim();
+      if (!artist) return status("请先填写主播名。", true);
+      const rows = readTemplates().filter(row => row.artist !== artist);
+      const saved = {artist};
+      for (const key of ["theme","layouts","coverTransform","videoTransform","lyricEffect","lyricDisplay"]) saved[key] = project[key];
+      rows.push(saved);
+      localStorage.setItem("songcut-host-templates", JSON.stringify(rows));
+      refreshTemplates();
+      templates.value = artist;
+      status("已保存主播模板。");
+    };
+    document.getElementById("host-apply").onclick = () => {
+      const saved = readTemplates().find(row => row.artist === templates.value);
+      if (!saved) return status("请先保存主播模板。",true);
+      const clean = normalizeProject(saved);
+      for (const key of ["artist","theme","layouts","coverTransform","videoTransform","lyricEffect","lyricDisplay"]) project[key] = clean[key];
+      updateMetadataFields(); updateThemeControls(); updateLyricDisplayButtons(); pendantUi?.refresh(); drawPreview(); saveDraft();
+    };
+    document.getElementById("save-cover").onclick = () => {
+      const portrait = project.theme === "portrait-player";
+      const output = document.createElement("canvas");
+      output.width = portrait ? 1080 : 1920; output.height = portrait ? 1920 : 1080;
+      const paint = output.getContext("2d");
+      paint.drawImage(canvas,portrait ? 656 : 0,0,portrait ? 608 : 1920,1080,0,0,output.width,output.height);
+      const bottom = output.height;
+      const shade = paint.createLinearGradient(0,bottom-240,0,bottom);
+      shade.addColorStop(0,"transparent"); shade.addColorStop(1,"rgba(0,0,0,.9)");
+      paint.fillStyle=shade; paint.fillRect(0,bottom-240,output.width,240);
+      paint.font="bold 64px Microsoft YaHei, sans-serif"; paint.fillStyle="#fff";
+      paint.fillText(project.title || "未命名歌曲",56,bottom-90,output.width-112);
+      paint.font="36px Microsoft YaHei, sans-serif"; paint.fillStyle=styleConfig[project.theme]?.accent || "#fff";
+      paint.fillText(project.artist || "",58,bottom-35,output.width-116);
+      output.toBlob(blob => { if (blob) downloadBlob(blob,fileStem()+"-封面.png"); });
+    };
     el["export-png"].addEventListener("click", exportPng);
     el["export-video"].addEventListener("click", exportVideo);
     el["shutdown-studio"].addEventListener("click", closeStudio);

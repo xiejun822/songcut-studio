@@ -46,6 +46,10 @@
       "lyrics": {"label":"歌词与高亮白条","x":574,"y":116,"width":1294,"height":884},
       "footer": {"label":"底部标注","x":74,"y":1036,"width":1800,"height":27}
     },
+    "stage-player": {"cover": {"label": "画面", "x": 0, "y": 0, "width": 1920, "height": 1080}, "info": {"label": "歌曲信息", "x": 80, "y": 80, "width": 1300, "height": 110}, "lyrics": {"label": "歌词与翻译", "x": 88, "y": 780, "width": 1050, "height": 220}, "progress": {"label": "进度", "x": 90, "y": 1024, "width": 1740, "height": 110}},
+"portrait-player": {"cover": {"label": "画面", "x": 656, "y": 0, "width": 608, "height": 650}, "info": {"label": "歌曲信息", "x": 680, "y": 675, "width": 555, "height": 110}, "lyrics": {"label": "歌词与翻译", "x": 680, "y": 785, "width": 560, "height": 210}, "progress": {"label": "进度", "x": 684, "y": 1024, "width": 552, "height": 110}},
+"songbook-player": {"cover": {"label": "画面", "x": 70, "y": 150, "width": 580, "height": 580}, "info": {"label": "歌曲信息", "x": 70, "y": 785, "width": 565, "height": 110}, "lyrics": {"label": "歌词与翻译", "x": 720, "y": 285, "width": 1110, "height": 420}, "progress": {"label": "进度", "x": 90, "y": 1024, "width": 1740, "height": 110}},
+"duet-player": {"cover": {"label": "画面", "x": 710, "y": 80, "width": 500, "height": 405}, "info": {"label": "歌曲信息", "x": 710, "y": 520, "width": 510, "height": 110}, "lyrics": {"label": "歌词与翻译", "x": 140, "y": 640, "width": 1640, "height": 300}, "progress": {"label": "进度", "x": 90, "y": 1024, "width": 1740, "height": 110}},
     "cinema-player": {
       "cover": {"label":"视频与封面","x":0,"y":0,"width":1920,"height":1080},
       "info": {"label":"歌曲信息","x":90,"y":82,"width":1300,"height":110},

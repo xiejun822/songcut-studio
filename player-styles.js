@@ -139,7 +139,7 @@
 
   function cover(ctx, project, config, opts) {
     const frame = config.cover;
-    if (project.theme !== "cinema-player") {
+    if (!["cinema-player","stage-player"].includes(project.theme)) {
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,.42)";
       ctx.shadowBlur = project.theme === "floating-player" ? 58 : 36;
@@ -154,7 +154,7 @@
     ctx.clip();
     opts.drawVisual(frame.x, frame.y, frame.width, frame.height);
     ctx.restore();
-    if (project.theme === "cinema-player") {
+    if (["cinema-player","stage-player"].includes(project.theme)) {
       cinemaShade(ctx);
       return;
     }
@@ -167,7 +167,7 @@
   function songInfo(ctx, project, config, opts) {
     const info = config.info;
     const x = info.align === "center" ? info.x + info.width / 2 : info.x;
-    if (project.theme === "cinema-player") ctx.globalAlpha = Math.max(0, Math.min(1, 7 - opts.seconds));
+    if (["cinema-player","stage-player"].includes(project.theme)) ctx.globalAlpha = Math.max(0, Math.min(1, 7 - opts.seconds));
     const title = project.theme === "floating-player" && project.artist
       ? `${project.title || "未命名歌曲"}  ·  ${project.artist}` : project.title || "未命名歌曲";
     text(ctx, title, x, info.y, info.size, config.ink, info.width, info.align, 600);
@@ -217,21 +217,30 @@
     ctx.beginPath();
     ctx.rect(box.x, box.y, box.width, box.height);
     ctx.clip();
-    const x = box.align === "center" ? box.x + box.width / 2 : box.x;
     for (const row of lyricRows(config, project, opts)) {
+      let align = box.align, width = box.width, x = align === "center" ? box.x + width / 2 : box.x;
+      let content = row.line.text || "（空白歌词）", ink = config.ink;
+      if (project.theme === "duet-player") {
+        const tag = /^(A|B|合)[：:]\s*/i.exec(content);
+        const role = tag ? tag[1].toUpperCase() : opts.lines.indexOf(row.line)%2 ? "B" : "A";
+        if (tag) content = content.slice(tag[0].length);
+        align = "center";
+        width = box.width * .53;
+        x = box.x + box.width * ({A:.27,B:.73,"合":.5}[role]);
+        ink = {A:"#ffc2df",B:"#9be7ff","合":"#fff5be"}[role];
+      }
       ctx.globalAlpha = row.alpha;
-      ctx.textAlign = box.align;
+      ctx.textAlign = align;
       ctx.textBaseline = "top";
       let size = row.size;
       ctx.font = `${row.active ? 600 : 400} ${size}px ${FONT}`;
-      ctx.fillStyle = row.active ? config.ink : config.muted;
-      const content = row.line.text || "（空白歌词）";
-      let lines = box.rows === 1 ? wrap(ctx, content, box.width - 8, 2) : [ellipsis(ctx, content, box.width - 8)];
+      ctx.fillStyle = row.active ? ink : config.muted;
+      let lines = box.rows === 1 ? wrap(ctx, content, width - 8, 2) : [ellipsis(ctx, content, width - 8)];
       if (box.rows === 1 && lines.length > 1) {
         const textHeight = 2.4 + (row.line.translation ? .55 : 0);
         size = Math.min(size, Math.floor((box.height - 48) / textHeight));
         ctx.font = `${row.active ? 600 : 400} ${size}px ${FONT}`;
-        lines = wrap(ctx, content, box.width - 8, 2);
+        lines = wrap(ctx, content, width - 8, 2);
       }
       const effect = project.lyricEffect;
       if (row.active && effect === "highlight") ctx.fillStyle = config.accent;
@@ -247,7 +256,7 @@
         let remaining = progress * widths.reduce((total, width) => total + width, 0);
         lines.forEach((line, index) => {
           const width = widths[index];
-          const left = box.align === "center" ? x - width / 2 : x;
+          const left = align === "center" ? x - width / 2 : x;
           ctx.save();
           ctx.beginPath();
           ctx.rect(left, box.y, Math.max(0, Math.min(width, remaining)), box.height);
@@ -261,7 +270,7 @@
       if (row.line.translation) {
         const top = row.top + lines.length * size * 1.2 + 16;
         text(ctx, row.line.translation, x, top, Math.round(size * .55),
-          row.active ? config.accent : config.muted, box.width - 8, box.align);
+          row.active ? config.accent : config.muted, width - 8, align);
       }
     }
     ctx.restore();
