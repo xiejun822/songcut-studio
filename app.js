@@ -91,7 +91,7 @@
     "video-input", "video-name", "cover-input", "media-name", "cover-name", "song-title", "song-artist",
     "song-album", "song-duration", "song-tags", "song-footer", "song-description",
     "lyric-list", "line-count", "add-line", "clear-lyrics", "lyric-offset", "apply-lyric-offset", "lrc-text", "lrc-import",
-    "lyric-style-timeline", "lyric-style-scroll",
+    "lyric-transition", "lyric-effect", "lyric-demo",
     "lyrics-file-input", "lyrics-file-name", "prev-line",
     "play-toggle", "next-line", "time-readout", "seek", "save-state",
     "export-status", "cancel-export", "visual-source-video", "visual-source-cover",
@@ -173,7 +173,8 @@
         translation: String(line.translation || "")
       }));
     }
-    base.karaoke = value.karaoke === true;
+    base.lyricEffect = ["plain","highlight","sweep","reveal"].includes(value.lyricEffect)
+      ? value.lyricEffect : value.karaoke === true ? "sweep" : "plain";
     return base;
   }
 
@@ -603,13 +604,27 @@
     ctx.restore();
   }
 
+  let demoTimer;
   function updateLyricDisplayButtons() {
-    const karaoke = document.getElementById("karaoke");
-    karaoke.parentElement.hidden = !playerStyles.supports(project.theme);
-    karaoke.checked = project.karaoke === true;
-    const scrolling = project.lyricDisplay === "scroll";
-    el["lyric-style-timeline"].setAttribute("aria-pressed", String(!scrolling));
-    el["lyric-style-scroll"].setAttribute("aria-pressed", String(scrolling));
+    el["lyric-transition"].value = project.lyricDisplay;
+    el["lyric-effect"].value = project.lyricEffect || "plain";
+    const supported = playerStyles.supports(project.theme);
+    el["lyric-effect"].parentElement.hidden = !supported;
+    el["lyric-demo"].hidden = !supported;
+    clearInterval(demoTimer);
+    if (!supported) return;
+    const demo = el["lyric-demo"], ctx = demo.getContext("2d");
+    const config = {...styleConfig[project.theme], lyrics:{x:0,y:0,width:540,height:128,size:26,lineHeight:42,rows:3,align:"center"}};
+    const lines = ["晚风轻轻吹过","灯光随着歌声摇动","这一刻慢慢亮起"].map((text,i)=>({text,time:i*2}));
+    const began = performance.now();
+    function paint() {
+      if (document.hidden || !demo.getClientRects().length) return;
+      ctx.fillStyle = config.background[0];
+      ctx.fillRect(0,0,540,128);
+      playerStyles.lyrics(ctx,project,config,{lines,seconds:(performance.now()-began)/1000%6,duration:6,parseTime:Number});
+    }
+    paint();
+    demoTimer = setInterval(paint, 60);
   }
 
   function status(message, error = false) {
@@ -2370,23 +2385,14 @@
     }
     el["clear-lyrics"].addEventListener("click", clearLyrics);
     el["apply-lyric-offset"].addEventListener("click", applyLyricOffset);
-    el["lyric-style-timeline"].addEventListener("click", () => {
-      project.lyricDisplay = "timeline";
-      updateLyricDisplayButtons();
-      saveDraft();
-      drawPreview();
-    });
-    document.getElementById("karaoke").addEventListener("change", event => {
-      project.karaoke = event.target.checked;
-      saveDraft();
-      drawPreview();
-    });
-    el["lyric-style-scroll"].addEventListener("click", () => {
-      project.lyricDisplay = "scroll";
-      updateLyricDisplayButtons();
-      saveDraft();
-      drawPreview();
-    });
+    for (const [id, key] of [["lyric-transition","lyricDisplay"], ["lyric-effect","lyricEffect"]]) {
+      el[id].addEventListener("change", () => {
+        project[key] = el[id].value;
+        updateLyricDisplayButtons();
+        saveDraft();
+        drawPreview();
+      });
+    }
     el["play-toggle"].addEventListener("click", async () => {
       if (!mediaEl) return status("先导入一段音频或视频，才能播放。", true);
       if (!mediaEl.paused) mediaEl.pause();

@@ -233,8 +233,12 @@
         ctx.font = `${row.active ? 600 : 400} ${size}px ${FONT}`;
         lines = wrap(ctx, content, box.width - 8, 2);
       }
-      lines.forEach((line, index) => ctx.fillText(line, x, row.top + index * size * 1.2));
-      if (row.active && project.karaoke) {
+      const effect = project.lyricEffect;
+      if (row.active && effect === "highlight") ctx.fillStyle = config.accent;
+      if (!row.active || effect !== "reveal") {
+        lines.forEach((line, index) => ctx.fillText(line, x, row.top + index * size * 1.2));
+      }
+      if (row.active && (effect === "sweep" || effect === "reveal")) {
         const next = opts.lines[opts.lines.indexOf(row.line) + 1];
         const start = opts.parseTime(row.line.time);
         const end = next ? opts.parseTime(next.time) : opts.duration;
@@ -422,7 +426,7 @@
     ctx.restore();
   }
 
-  const api = { setConfig, supports, draw };
+  const api = { setConfig, supports, draw, lyrics };
   root.SongcutPlayerStyles = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

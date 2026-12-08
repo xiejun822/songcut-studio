@@ -72,11 +72,15 @@ def write_ass(project, duration, path, *, only=None):
                 prepared = player_styles.prepare_lyric_row(row, font)
                 alignment = 8 if row['align'] == 'center' else 7
                 color = config['ink'] if row['active'] else config['muted']
-                for index, text in enumerate(prepared['main']):
-                    _style_label(events, start_cs, end_cs, text, row['x'],
-                           row['y']+index*prepared['lineStep'], prepared['size'], color,
-                           row['alpha'], bold=row['active'], alignment=alignment, clip=bounds)
-                if row['active'] and project.get('karaoke') is True:
+                effect = project.get('lyricEffect', 'sweep' if project.get('karaoke') else 'plain')
+                if row['active'] and effect == 'highlight':
+                    color = config['accent']
+                if not row['active'] or effect != 'reveal':
+                    for index, text in enumerate(prepared['main']):
+                        _style_label(events, start_cs, end_cs, text, row['x'],
+                               row['y']+index*prepared['lineStep'], prepared['size'], color,
+                               row['alpha'], bold=row['active'], alignment=alignment, clip=bounds)
+                if row['active'] and effect in ('sweep', 'reveal'):
                     current = bisect_right(stamps, start_cs) - 1
                     begin = stamps[current]
                     finish = stamps[current + 1] if current + 1 < len(stamps) else end

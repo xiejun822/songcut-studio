@@ -189,14 +189,9 @@
       <section class="editor-section lyrics-section">
         <div class="editor-section-title"><span class="number">03</span><h3>歌词时间线</h3><span id="line-count" class="count">0 行</span></div>
         <p class="field-note">每行写一个出现时间。播放时点“取当前时间”即可快速打点。</p>
-        <div class="lyric-display-control">
-          <span>预览与导出样式</span>
-          <div class="lyric-display-switch" role="group" aria-label="歌词展示方式">
-            <button id="lyric-style-timeline" type="button" aria-pressed="true">时间线</button>
-            <button id="lyric-style-scroll" type="button" aria-pressed="false">滚动渐变</button>
-          </div>
-        </div>
-        <label><input type="checkbox" id="karaoke"> 卡拉 OK 扫色（按句时长估算）</label>
+        <label>换句方式<select id="lyric-transition"><option value="timeline">按时间切换</option><option value="scroll">滚动渐变</option></select></label>
+        <label>歌词样式<select id="lyric-effect"><option value="plain">原样</option><option value="highlight">整句强调色</option><option value="sweep">卡拉 OK 扫色</option><option value="reveal">逐渐显字</option></select></label>
+        <canvas id="lyric-demo" width="540" height="128" style="width:100%;height:auto" aria-label="歌词样式动态示例"></canvas>
         <div class="lyrics-file-import">
           <label class="button ghost" for="lyrics-file-input">导入 TXT / LRC 文件</label>
           <button id="clear-lyrics" class="button ghost clear-lyrics" type="button" disabled>清空歌词</button>
