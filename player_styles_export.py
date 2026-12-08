@@ -64,6 +64,8 @@ def write_ass(project, duration, path, *, only=None):
             x = clip['x']+clip['width']/2 if clip['align']=='center' else clip['x']
             _style_label(events, 0, end, '导入歌词后在这里显示', x, clip['y']+clip['height']/2,
                    round(clip['size']*.65), config['muted'], alignment=8 if clip['align']=='center' else 7, clip=bounds)
+        from bisect import bisect_right
+        stamps = [round(parse_time(line.get("time", 0)) * 100) for line in lyrics]
         ordered = sorted(boundaries)
         for start_cs, end_cs in zip(ordered, ordered[1:]):
             for row in player_styles.lyric_rows(project, lyrics, start_cs/100, parse_time):
@@ -74,6 +76,31 @@ def write_ass(project, duration, path, *, only=None):
                     _style_label(events, start_cs, end_cs, text, row['x'],
                            row['y']+index*prepared['lineStep'], prepared['size'], color,
                            row['alpha'], bold=row['active'], alignment=alignment, clip=bounds)
+                if row['active'] and project.get('karaoke') is True:
+                    current = bisect_right(stamps, start_cs) - 1
+                    begin = stamps[current]
+                    finish = stamps[current + 1] if current + 1 < len(stamps) else end
+                    widths = [font('sans_bold', prepared['size']).getlength(line) for line in prepared['main']]
+                    total = sum(widths)
+                    before = 0
+                    for index, (line, width) in enumerate(zip(prepared['main'], widths)):
+                        left = row['x'] - width / 2 if alignment == 8 else row['x']
+                        def reveal(stamp):
+                            distance = total * (stamp - begin) / max(1, finish - begin) - before
+                            return round(left + min(width, max(0, distance)))
+                        if total and width:
+                            # Split at each wrapped line boundary so the sweep keeps its speed.
+                            first = max(start_cs, round(begin + before / total * (finish - begin)))
+                            if first < end_cs:
+                                full = min(end_cs, max(first, round(begin + (before + width) / total * (finish - begin))))
+                                for a, b in ((first, full), (full, end_cs)):
+                                    if b <= a:
+                                        continue
+                                    _style_label(events, a, b, line, row['x'], row['y'] + index * prepared['lineStep'],
+                                                 prepared['size'], config['accent'], row['alpha'], bold=True, alignment=alignment,
+                                                 layer=3, clip=(bounds[0], bounds[1], reveal(a), bounds[3]),
+                                                 clip_end=(bounds[0], bounds[1], reveal(b), bounds[3]))
+                        before += width
                 if prepared['translation']:
                     _style_label(events, start_cs, end_cs, prepared['translation'], row['x'],
                            prepared['translationY'], prepared['subSize'], config['accent'] if row['active'] else config['muted'],

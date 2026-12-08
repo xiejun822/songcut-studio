@@ -234,6 +234,26 @@
         lines = wrap(ctx, content, box.width - 8, 2);
       }
       lines.forEach((line, index) => ctx.fillText(line, x, row.top + index * size * 1.2));
+      if (row.active && project.karaoke) {
+        const next = opts.lines[opts.lines.indexOf(row.line) + 1];
+        const start = opts.parseTime(row.line.time);
+        const end = next ? opts.parseTime(next.time) : opts.duration;
+        const progress = Math.max(0, Math.min(1, (opts.seconds - start) / Math.max(.01, end - start)));
+        const widths = lines.map(line => ctx.measureText(line).width);
+        let remaining = progress * widths.reduce((total, width) => total + width, 0);
+        lines.forEach((line, index) => {
+          const width = widths[index];
+          const left = box.align === "center" ? x - width / 2 : x;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(left, box.y, Math.max(0, Math.min(width, remaining)), box.height);
+          ctx.clip();
+          ctx.fillStyle = config.accent;
+          ctx.fillText(line, x, row.top + index * size * 1.2);
+          ctx.restore();
+          remaining -= width;
+        });
+      }
       if (row.line.translation) {
         const top = row.top + lines.length * size * 1.2 + 16;
         text(ctx, row.line.translation, x, top, Math.round(size * .55),

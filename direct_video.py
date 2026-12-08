@@ -60,7 +60,7 @@ def _event(events: list[str], start_cs: int, end_cs: int, text: str, layer: int 
 
 def _label(events: list[str], start_cs: int, end_cs: int, value: str, x: int, y: int,
            size: int, color, alpha: float = 1, *, bold: bool = False, font_name: str = "Microsoft YaHei",
-           alignment: int = 7, layer: int = 2, blur: float = 0, clip=None, scale: float = 1) -> None:
+           alignment: int = 7, layer: int = 2, blur: float = 0, clip=None, scale: float = 1, clip_end=None) -> None:
     if not value or alpha <= 0:
         return
     inverse_alpha = round((1 - min(1, max(0, alpha))) * 255)
@@ -70,6 +70,8 @@ def _label(events: list[str], start_cs: int, end_cs: int, value: str, x: int, y:
         tags += f"\\blur{blur:.2f}"
     if clip:
         tags += "\\clip(" + ",".join(str(v) for v in clip) + ")"
+    if clip_end is not None:
+        tags += r"\t(\clip(" + ",".join(str(v) for v in clip_end) + "))"
     if scale != 1:
         tags += f"\\fscx{scale*100:.2f}\\fscy{scale*100:.2f}"
     _event(events, start_cs, end_cs, "{" + tags + "}" + escape_ass(value), layer)

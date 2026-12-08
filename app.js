@@ -173,6 +173,7 @@
         translation: String(line.translation || "")
       }));
     }
+    base.karaoke = value.karaoke === true;
     return base;
   }
 
@@ -603,6 +604,9 @@
   }
 
   function updateLyricDisplayButtons() {
+    const karaoke = document.getElementById("karaoke");
+    karaoke.parentElement.hidden = !playerStyles.supports(project.theme);
+    karaoke.checked = project.karaoke === true;
     const scrolling = project.lyricDisplay === "scroll";
     el["lyric-style-timeline"].setAttribute("aria-pressed", String(!scrolling));
     el["lyric-style-scroll"].setAttribute("aria-pressed", String(scrolling));
@@ -2369,6 +2373,11 @@
     el["lyric-style-timeline"].addEventListener("click", () => {
       project.lyricDisplay = "timeline";
       updateLyricDisplayButtons();
+      saveDraft();
+      drawPreview();
+    });
+    document.getElementById("karaoke").addEventListener("change", event => {
+      project.karaoke = event.target.checked;
       saveDraft();
       drawPreview();
     });
