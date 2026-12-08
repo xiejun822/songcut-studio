@@ -421,7 +421,7 @@
     if (project.theme === "waveform-player") group("motion", () => spectrum(ctx, config, opts));
     group("cover", () => cover(ctx, project, config, opts));
     group("info", () => songInfo(ctx, project, config, opts));
-    group("lyrics", () => lyrics(ctx, project, config, opts));
+    group("lyrics", () => lyrics(ctx, project, config, opts.demoLyrics || opts));
     group("progress", () => progress(ctx, config, opts));
     ctx.restore();
   }

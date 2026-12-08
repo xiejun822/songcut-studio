@@ -91,7 +91,7 @@
     "video-input", "video-name", "cover-input", "media-name", "cover-name", "song-title", "song-artist",
     "song-album", "song-duration", "song-tags", "song-footer", "song-description",
     "lyric-list", "line-count", "add-line", "clear-lyrics", "lyric-offset", "apply-lyric-offset", "lrc-text", "lrc-import",
-    "lyric-transition", "lyric-effect", "lyric-demo",
+    "lyric-transition", "lyric-effect",
     "lyrics-file-input", "lyrics-file-name", "prev-line",
     "play-toggle", "next-line", "time-readout", "seek", "save-state",
     "export-status", "cancel-export", "visual-source-video", "visual-source-cover",
@@ -604,27 +604,19 @@
     ctx.restore();
   }
 
-  let demoTimer;
+  const demoLines = ["晚风轻轻吹过","灯光随着歌声摇动","这一刻慢慢亮起"].map((text,i)=>({text,time:i*2}));
+  let demoTimer, demoStart;
   function updateLyricDisplayButtons() {
     el["lyric-transition"].value = project.lyricDisplay;
     el["lyric-effect"].value = project.lyricEffect || "plain";
     const supported = playerStyles.supports(project.theme);
     el["lyric-effect"].parentElement.hidden = !supported;
-    el["lyric-demo"].hidden = !supported;
     clearInterval(demoTimer);
-    if (!supported) return;
-    const demo = el["lyric-demo"], ctx = demo.getContext("2d");
-    const config = {...styleConfig[project.theme], lyrics:{x:0,y:0,width:540,height:128,size:26,lineHeight:42,rows:3,align:"center"}};
-    const lines = ["晚风轻轻吹过","灯光随着歌声摇动","这一刻慢慢亮起"].map((text,i)=>({text,time:i*2}));
-    const began = performance.now();
-    function paint() {
-      if (document.hidden || !demo.getClientRects().length) return;
-      ctx.fillStyle = config.background[0];
-      ctx.fillRect(0,0,540,128);
-      playerStyles.lyrics(ctx,project,config,{lines,seconds:(performance.now()-began)/1000%6,duration:6,parseTime:Number});
-    }
-    paint();
-    demoTimer = setInterval(paint, 60);
+    demoStart = performance.now();
+    if (supported) demoTimer = setInterval(() => {
+      if (!exportState && !project.lyrics.length && !document.hidden && (!mediaEl || mediaEl.paused)) drawPreview();
+    }, 100);
+
   }
 
   function status(message, error = false) {
@@ -1898,7 +1890,10 @@
     const H = canvas.height;
     const palette = themeColors();
     if (playerStyles.supports(project.theme)) {
-      playerStyles.draw(ctx, project, {lines: sortedLyrics(), seconds: currentTime,
+      const demoLyrics = !exportState && !project.lyrics.length
+        ? {lines: demoLines, seconds: (performance.now() - demoStart) / 1000 % 6, duration: 6, parseTime}
+        : null;
+      playerStyles.draw(ctx, project, {demoLyrics, lines: sortedLyrics(), seconds: currentTime,
         duration: mediaEl && Number.isFinite(mediaEl.duration) ? mediaEl.duration : project.duration,
         playing: !!mediaEl && !mediaEl.paused, parseTime, drawVisual, spectrum: readSpectrum()});
       pendantUi?.drawLayer("top");
